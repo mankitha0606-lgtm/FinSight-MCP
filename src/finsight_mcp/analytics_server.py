@@ -24,10 +24,11 @@ def risk_numbers(returns: pd.Series) -> dict:
         "var_95_1day_pct": round(max(0.0, float(-returns.quantile(0.05))) * 100, 2),
         "days_used": len(returns),
         "last_date": returns.index[-1],
-        "var_meaning": "On about 1 past day in 20 (5%), the one-day loss was worse "
-            "than var_95_1day_pct. It is not the maximum loss or a forecast.",
         "volatility_meaning": "Standard deviation of daily returns scaled to one year. "
                 "Higher means bigger price swings. It is not a daily move.",
+        "var_meaning": "Across all days_used, the one-day loss was worse than "
+                       "var_95_1day_pct on about 5% of days. Not a maximum or forecast.",
+        "return_meaning": "Price change over the period. No benchmark comparison was made.",
     }
 
 

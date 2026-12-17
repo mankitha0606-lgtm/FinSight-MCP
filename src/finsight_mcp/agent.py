@@ -13,6 +13,8 @@ logging.basicConfig(filename=HERE / "tools.log", format="%(asctime)s %(message)s
 log = logging.getLogger("tools") #creates or retrieves a logger object
 log.setLevel(logging.INFO)  # specifies the minimum logging level
 
+TOOL_RESULTS = []
+
 SERVERS = {"mcpServers": {
     "market": {"command": sys.executable, "args": [str(HERE / "market_server.py")]},
     "analytics": {"command": sys.executable, "args": [str(HERE / "analytics_server.py")]},
@@ -27,6 +29,8 @@ async def log_tools(request, handler):
     log.info("CALL %s %s", call["name"], call["args"])
     result = await handler(request)
     log.info("RESULT %s %s %s", call["name"], result.status, result.content)
+    if result.status == "success":
+        TOOL_RESULTS.append((call["name"], call["args"], result.text))
     return result
 
 
@@ -41,4 +45,4 @@ async def ask(question, model="ollama:qwen3.5:4b", server=SERVERS):
 
 
 if __name__ == "__main__":
-    print(asyncio.run(ask("How is my portfolio allocated, and how risky is it over 1 year?")))
+    print(asyncio.run(ask("How is my portfolio allocated, and how risky is it over 1 year?  Do not compare with the market or benchmarks unless a tool provides that data.")))

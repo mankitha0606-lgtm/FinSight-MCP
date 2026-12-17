@@ -13,3 +13,5 @@ cache/
 # Virtual environments
 .venv/
 .env
+
+reports/

@@ -16,6 +16,7 @@ log.setLevel(logging.INFO)  # specifies the minimum logging level
 SERVERS = {"mcpServers": {
     "market": {"command": sys.executable, "args": [str(HERE / "market_server.py")]},
     "analytics": {"command": sys.executable, "args": [str(HERE / "analytics_server.py")]},
+    "portfolio": {"command": sys.executable, "args": [str(HERE / "portfolio_server.py")]},
 }}
 
 # wrap_tool_call : langchain decorator used to create middleware around tool execution
@@ -40,4 +41,4 @@ async def ask(question, model="ollama:qwen3.5:4b", server=SERVERS):
 
 
 if __name__ == "__main__":
-    print(asyncio.run(ask("How risky is INFY.NS over the last 1 year?  Explain each metric using the meaning given by the tool. Do not restate percentages as other ratios.")))
+    print(asyncio.run(ask("How is my portfolio allocated, and how risky is it over 1 year?")))

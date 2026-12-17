@@ -26,6 +26,8 @@ def risk_numbers(returns: pd.Series) -> dict:
         "last_date": returns.index[-1],
         "var_meaning": "On about 1 past day in 20 (5%), the one-day loss was worse "
             "than var_95_1day_pct. It is not the maximum loss or a forecast.",
+        "volatility_meaning": "Standard deviation of daily returns scaled to one year. "
+                "Higher means bigger price swings. It is not a daily move.",
     }
 
 

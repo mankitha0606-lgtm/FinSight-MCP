@@ -40,4 +40,4 @@ async def ask(question, model="ollama:qwen3.5:4b", server=SERVERS):
 
 
 if __name__ == "__main__":
-    print(asyncio.run(ask("How risky is INFY.NS over the last 1 year?  Explain each metric using the meaning given by the tool.")))
+    print(asyncio.run(ask("How risky is INFY.NS over the last 1 year?  Explain each metric using the meaning given by the tool. Do not restate percentages as other ratios.")))

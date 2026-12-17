@@ -24,8 +24,8 @@ def risk_numbers(returns: pd.Series) -> dict:
         "var_95_1day_pct": round(max(0.0, float(-returns.quantile(0.05))) * 100, 2),
         "days_used": len(returns),
         "last_date": returns.index[-1],
-        "var_meaning": "The one-day loss was worse than var_95_1day_pct "
-                "on only about 5% of past days. It is not the maximum loss.",
+        "var_meaning": "On about 1 past day in 20 (5%), the one-day loss was worse "
+            "than var_95_1day_pct. It is not the maximum loss or a forecast.",
     }
 
 

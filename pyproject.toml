@@ -1,0 +1,29 @@
+[project]
+name = "finsight-mcp"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "mankitha0606-lgtm", email = "mankitha0606@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "diskcache>=5.6.4",
+    "fastmcp>=4.2.10",
+    "langchain-anthropic>=1.9.1",
+    "langchain-ollama>=1.2.0",
+    "langchain[mcp]>=1.4,<2",
+    "yfinance>=1.8.0",
+]
+
+[project.scripts]
+finsight-mcp = "finsight_mcp:main"
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

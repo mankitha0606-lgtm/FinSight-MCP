@@ -1,0 +1,43 @@
+"""LangChain agent: connects the LLM to the MCP tools."""
+import asyncio
+import logging
+from pathlib import Path
+import sys
+
+from langchain.agents import create_agent  #used to create an agent
+from langchain.agents.middleware import wrap_tool_call # here middle ware is used to monitor tool calls
+from langchain.mcp import MCPAdapter # used here to connect to mcp server and obtain its tools
+
+HERE = Path(__file__).parent
+logging.basicConfig(filename=HERE / "tools.log", format="%(asctime)s %(message)s")
+log = logging.getLogger("tools") #creates or retrieves a logger object
+log.setLevel(logging.INFO)  # specifies the minimum logging level
+
+SERVERS = {"mcpServers": {
+    "market": {"command": sys.executable, "args": [str(HERE / "market_server.py")]},
+    "analytics": {"command": sys.executable, "args": [str(HERE / "analytics_server.py")]},
+}}
+
+# wrap_tool_call : langchain decorator used to create middleware around tool execution
+
+@wrap_tool_call  # logging: LangChain runs this around every tool call
+async def log_tools(request, handler):
+    call = request.tool_call # extract tool-call info from request(contains info about incoming tool call)
+    log.info("CALL %s %s", call["name"], call["args"])
+    result = await handler(request)
+    log.info("RESULT %s %s %s", call["name"], result.status, result.content)
+    return result
+
+
+async def ask(question, model="ollama:qwen3.5:4b", server=HERE / "market_server.py"):
+    async with MCPAdapter(server) as adapter:
+        tools = await adapter.list_tools()
+        agent = create_agent(model, tools, middleware=[log_tools],
+                             system_prompt="Never calculate numbers yourself. "
+                                           "Use only numbers returned by tools.")  #creates an agent that can be invoked with input message
+        state = await agent.ainvoke({"messages": [{"role": "user", "content": question}]})
+        return state["messages"][-1].text
+
+
+if __name__ == "__main__":
+    print(asyncio.run(ask("How risky is INFY.NS over the last 1 year?  Explain each metric using the meaning given by the tool.")))

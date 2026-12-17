@@ -29,7 +29,7 @@ async def log_tools(request, handler):
     return result
 
 
-async def ask(question, model="ollama:qwen3.5:4b", server=HERE / "market_server.py"):
+async def ask(question, model="ollama:qwen3.5:4b", server=SERVERS):
     async with MCPAdapter(server) as adapter:
         tools = await adapter.list_tools()
         agent = create_agent(model, tools, middleware=[log_tools],

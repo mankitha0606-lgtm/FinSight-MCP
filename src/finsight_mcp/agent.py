@@ -19,6 +19,7 @@ SERVERS = {"mcpServers": {
     "market": {"command": sys.executable, "args": [str(HERE / "market_server.py")]},
     "analytics": {"command": sys.executable, "args": [str(HERE / "analytics_server.py")]},
     "portfolio": {"command": sys.executable, "args": [str(HERE / "portfolio_server.py")]},
+    "peers": {"command": sys.executable, "args": [str(HERE / "peer_server.py")]},
 }}
 
 # wrap_tool_call : langchain decorator used to create middleware around tool execution

@@ -72,8 +72,10 @@ def contributions(table: pd.DataFrame, weights: pd.Series) -> pd.Series:
 
 
 @mcp.tool
-def stress_test(market_fall_pct: float = 10) -> dict:
-    """Estimate the loss to the user's portfolio if the Nifty 50 market index falls."""
+def stress_test(market_fall_pct: float | str = 10) -> dict:
+    """Estimate the loss to the user's portfolio if the Nifty 50 market index falls.
+    market_fall_pct is a number of percent, e.g. 10 for a 10% fall."""
+    market_fall_pct = float(str(market_fall_pct).strip().rstrip("%"))
     if not 0 < market_fall_pct <= 60:
         raise ValueError("market_fall_pct must be between 0 and 60")
     weights, prices = load_all("1y")

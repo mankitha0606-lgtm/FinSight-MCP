@@ -1,4 +1,5 @@
 """MCP server: analyses the holdings in portfolio.csv."""
+
 import csv
 from datetime import date
 from pathlib import Path
@@ -57,6 +58,49 @@ def get_risk(period: str = "1y") -> dict:
     result = risk_numbers((table * pd.Series(weights)).sum(axis=1))
     result["assumption"] = "Uses today's allocation for the whole period."
     return result
+
+
+def beta(stock: pd.Series, market: pd.Series) -> float:
+    """How much a stock has moved, on average, per 1% move in the market."""
+    return float(stock.cov(market) / market.var())
+
+
+def contributions(table: pd.DataFrame, weights: pd.Series) -> pd.Series:
+    """Each stock's share of total portfolio variance. The shares add up to 1."""
+    portfolio = (table * weights).sum(axis=1)
+    return table.apply(lambda stock: stock.cov(portfolio)) * weights / portfolio.var()
+
+
+@mcp.tool
+def stress_test(market_fall_pct: float = 10) -> dict:
+    """Estimate the loss to the user's portfolio if the Nifty 50 market index falls."""
+    if not 0 < market_fall_pct <= 60:
+        raise ValueError("market_fall_pct must be between 0 and 60")
+    weights, prices = load_all("1y")
+    prices["MARKET"] = fetch_prices("^NSEI", "1y")
+    table = pd.DataFrame({t: daily_returns(p) for t, p in prices.items()}).dropna()
+    betas = {t: beta(table[t], table["MARKET"]) for t in weights}
+    fall = sum(weights[t] * betas[t] for t in weights) * market_fall_pct
+    return {
+        "market_fall_pct": market_fall_pct,
+        "estimated_portfolio_fall_pct": round(fall, 2),
+        "beta": {t: round(b, 2) for t, b in betas.items()},
+        "meaning": "Rough estimate from 1 year of beta to the Nifty 50. "
+                   "Real crashes can be much worse. Not a forecast.",
+    }
+
+
+@mcp.tool
+def get_risk_drivers() -> dict:
+    """Which stocks in the user's portfolio contribute most to its risk."""
+    weights, prices = load_all("1y")
+    table = pd.DataFrame({t: daily_returns(p) for t, p in prices.items()}).dropna()
+    share = contributions(table, pd.Series(weights)).sort_values(ascending=False)
+    return {
+        "stocks": {t: {"weight_pct": round(weights[t] * 100, 2),
+                       "risk_share_pct": round(float(v) * 100, 2)} for t, v in share.items()},
+        "meaning": "risk_share_pct is each stock's part of total portfolio variance over 1 year.",
+    }
 
 
 if __name__ == "__main__":

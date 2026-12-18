@@ -7,7 +7,8 @@ from pathlib import Path
 
 import agent
 
-QUESTION = "How is my portfolio allocated, and how risky is it over 1 year?"
+QUESTION = ("What happens to my portfolio if the market falls 10%, "
+            "and which stock drives most of its risk?")
 REPORTS = Path(__file__).parent / "reports"
 METHOD_LABELS = {95.0, 5.0}  # "95% VaR" and "5% of days" are definitions, not results
 

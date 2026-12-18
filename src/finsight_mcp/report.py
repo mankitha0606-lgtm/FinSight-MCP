@@ -31,7 +31,8 @@ def check_grounding(answer: str, outputs: list):
         if number in METHOD_LABELS:
             continue
         checked += 1
-        if not any(abs(number - k) < 0.005 for k in known):
+        decimals = len(item.rstrip("%").split(".")[1]) if "." in item else 0
+        if not any(round(k, decimals) == number for k in known):
             unmatched.append(item)
     return checked, unmatched
 

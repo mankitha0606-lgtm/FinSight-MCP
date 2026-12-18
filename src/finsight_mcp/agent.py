@@ -46,4 +46,4 @@ async def ask(question, model="ollama:qwen3.5:4b", server=SERVERS):
 
 
 if __name__ == "__main__":
-    print(asyncio.run(ask("How is my portfolio allocated, and how risky is it over 1 year?  Do not compare with the market or benchmarks unless a tool provides that data.")))
+    print(asyncio.run(ask("How is my portfolio allocated, and how risky is it over 1 year?  Do not compare with the market or benchmarks unless a tool provides that data. For company comparisons, only state each figure and its gap to the peer median. Never use words like undervalued, overvalued, attractive, favorable, outstanding, strong or weak. Never give a recommendation.")))

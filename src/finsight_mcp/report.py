@@ -90,12 +90,19 @@ def check_pages(answer: str, outputs: list):
     return len(cited), sorted(p for p in cited if float(p) not in known)
 
 
+def check_symbols(answer: str, outputs: list) -> list:
+    """Dollar, euro or pound signs in the answer must appear in the tool results."""
+    evidence = " ".join(strings_in([parse(t) for t in outputs]))
+    return [s for s in sorted(set(re.findall(r"[$€£]", answer))) if s not in evidence]
+
+
 def build_report(question: str, answer: str, results: list) -> str:
     outputs = [text for _, _, text in results]
     checked, unmatched = check_grounding(answer, outputs)
     rate = f"{(checked - len(unmatched)) / checked:.0%}" if checked else "no figures to check"
     quotes, bad_quotes = check_quotes(answer, outputs)
     pages, bad_pages = check_pages(answer, outputs)
+    bad_symbols = check_symbols(answer, outputs)
     flagged = [w for w in VERDICT_WORDS if re.search(w, answer, re.I)]
     evidence = "\n".join(f"### {name} {args}\n```\n{text}\n```" for name, args, text in results)
     return (f"# FinSight report\nCreated: {datetime.now():%Y-%m-%d %H:%M}\n\n"
@@ -107,6 +114,7 @@ def build_report(question: str, answer: str, results: list) -> str:
             f"Not found: {'; '.join(q[:60] + '...' for q in bad_quotes) or 'none'}\n"
             f"- Pages cited that appear in evidence: {pages - len(bad_pages)} of {pages}. "
             f"Not found: {', '.join(map(str, bad_pages)) or 'none'}\n"
+            f"- Currency symbols not found in evidence: {', '.join(bad_symbols) or 'none'}\n"
             f"- Verdict words: {', '.join(flagged) or 'none'}\n"
             "- These checks do not catch wrong wording, wrong table columns or missing context. "
             "Read the answer against the evidence.\n\n"

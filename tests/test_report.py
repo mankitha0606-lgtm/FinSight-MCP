@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "finsight_mcp"))
 
-from report import check_grounding, check_pages, check_quotes
+from report import check_grounding, check_pages, check_quotes, check_symbols
 
 NUMBERS = ['{"TCS.NS": 41.16}', '{"total_return_pct": -17.73}']
 FILING = ['{"results": [{"page": 317, "excerpt": "Year ended 2026 2025 margins 0.44% 0.43% '
@@ -42,3 +42,8 @@ def test_quotes_must_appear_in_evidence():
 def test_cited_pages_must_appear_in_evidence():
     assert check_pages("See page 317.", FILING) == (1, [])
     assert check_pages("Page 317 and pages 335/366", FILING) == (3, [335, 366])
+
+
+def test_currency_symbol_must_appear_in_evidence():
+    assert check_symbols("Assets of $50,691 crore", FILING) == ["$"]
+    assert check_symbols("Assets of 50,691 crore", FILING) == []

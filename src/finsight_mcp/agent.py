@@ -6,7 +6,8 @@ import sys
 
 from langchain.agents import create_agent  #used to create an agent
 from langchain.agents.middleware import wrap_tool_call # here middle ware is used to monitor tool calls
-from langchain.mcp import MCPAdapter # used here to connect to mcp server and obtain its tools
+from langchain.mcp import MCPAdapter # used here to connect to mcp server and obtain its tool
+from langchain_ollama import ChatOllama
 
 HERE = Path(__file__).parent
 logging.basicConfig(filename=HERE / "tools.log", format="%(asctime)s %(message)s")
@@ -37,7 +38,8 @@ async def log_tools(request, handler):
     return result
 
 
-async def ask(question, model="ollama:qwen3.5:4b", server=SERVERS):
+async def ask(question, model=None, server=SERVERS):
+    model = model or ChatOllama(model="qwen3.5:4b", num_ctx=8192, num_predict=1500, temperature=0)
     async with MCPAdapter(server) as adapter:
         tools = await adapter.list_tools()
         agent = create_agent(model, tools, middleware=[log_tools],
@@ -54,4 +56,5 @@ if __name__ == "__main__":
     " When reporting news sentiment, always state how many headlines it is based on, and say so if there are fewer than 5." \
     "For filings, quote or paraphrase only text returned by the tool, and always cite the PDF page number." \
     "For filings, call search_filings with top_k 3 and quote short passages rather than summarising tables."\
-    " For filings, report each figure with the page it came from, and keep Group and Company figures separate.")))
+    " For filings, report each figure with the page it came from, and keep Group and Company figures separate."\
+    " Never restate table values in your own words. Copy the table text exactly, in quotation marks, with its page number.")))

@@ -74,8 +74,7 @@ def list_filings() -> dict:
 @mcp.tool
 def search_filings(query: str, filing: str | None = None, top_k: int = 5) -> dict:
     """Keyword search inside one filing. Returns matching excerpts with page numbers."""
-    if not 1 <= top_k <= 10:
-        raise ValueError("top_k must be between 1 and 10")
+    top_k = max(1, min(top_k, 4))  # small models ask for too much, so cap it
     name, pages = load(filing)
     hits = rank(query, make_chunks(pages), top_k)
     result = {

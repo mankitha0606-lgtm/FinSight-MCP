@@ -49,10 +49,12 @@ def compare(ticker: str, infos: dict) -> dict:
                               "peer_values": peers}
             continue
         mid = median(peers.values())
+        rank = 1 + sum(v > own for v in peers.values())
         gap = None if mid == 0 else round((own - mid) / abs(mid) * 100, 1)
         result[metric] = {"value": own, "peer_median": round(mid, 2),
                           "gap_vs_median_pct": gap,
                           "outlier": gap is not None and abs(gap) > 50,
+                          "rank_highest_first": f"{rank} of {len(peers) + 1}",
                           "peer_values": peers}
     return result
 
@@ -71,10 +73,21 @@ def compare_peers(ticker: str, peers: list[str] | None = None) -> dict:
     if len(peers) < 2:
         raise ValueError("Need at least 2 peers")
     infos = {t: fetch_info(t) for t in [ticker, *peers[:5]]}
+    metrics = compare(ticker, infos)
+    lines = []
+    for name, m in metrics.items():
+        gap = m.get("gap_vs_median_pct")
+        if gap is None:
+            lines.append(f"{name}: unavailable")
+            continue
+        side = "above" if gap > 0 else "below"
+        lines.append(f"{name}: {m['value']} vs peer median {m['peer_median']} "
+                     f"({abs(gap)}% {side}); rank {m['rank_highest_first']} highest first")
     return {
         "ticker": ticker,
         "peers": peers[:5],
-        "metrics": compare(ticker, infos),
+        "summary_lines": lines,
+        "metrics": metrics,
         "meaning": "gap_vs_median_pct is how far the stock is from the peer median. "
                    "outlier means the gap is over 50%. It is not a buy or sell signal. "
                    "Yahoo's ratio data is unofficial and can be missing or out of date.",

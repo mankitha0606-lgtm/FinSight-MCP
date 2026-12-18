@@ -46,4 +46,5 @@ async def ask(question, model="ollama:qwen3.5:4b", server=SERVERS):
 
 
 if __name__ == "__main__":
-    print(asyncio.run(ask("How is my portfolio allocated, and how risky is it over 1 year?  Do not compare with the market or benchmarks unless a tool provides that data. For company comparisons, only state each figure and its gap to the peer median. Never use words like undervalued, overvalued, attractive, favorable, outstanding, strong or weak. Never give a recommendation.")))
+    print(asyncio.run(ask("How is my portfolio allocated, and how risky is it over 1 year?  Do not compare with the market or benchmarks unless a tool provides that data. For company comparisons, only state each figure and its gap to the peer median. Never use words like undervalued, overvalued, attractive, favorable, outstanding, strong or weak. Never give a recommendation. " \
+    "Copy ranks and gaps exactly as given by the tool. Do not rank or compare companies yourself.  For peer comparisons, present the summary_lines and the peer values, then stop. Add no conclusion or opinion.")))

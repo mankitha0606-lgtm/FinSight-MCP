@@ -10,6 +10,8 @@ import agent
 QUESTION = "How does INFY.NS compare with its peers on valuation and profitability?"
 REPORTS = Path(__file__).parent / "reports"
 METHOD_LABELS = {95.0, 5.0}  # "95% VaR" and "5% of days" are definitions, not results
+VERDICT_WORDS = ["undervalued", "overvalued", "attractive", "favorabl", "superior",
+                 "outstanding", "compelling", "stronger", "weaker", "recommend"]
 
 
 def numbers_in(value) -> set:
@@ -39,12 +41,14 @@ def check_grounding(answer: str, outputs: list):
 
 def build_report(question: str, answer: str, results: list) -> str:
     checked, unmatched = check_grounding(answer, [text for _, _, text in results])
+    flagged = [w for w in VERDICT_WORDS if re.search(w, answer, re.I)]
     rate = f"{(checked - len(unmatched)) / checked:.0%}" if checked else "no numbers to check"
     evidence = "\n".join(f"### {name} {args}\n```\n{text}\n```" for name, args, text in results)
     return (f"# FinSight report\nCreated: {datetime.now():%Y-%m-%d %H:%M}\n\n"
             f"**Question:** {question}\n\n## Answer\n{answer}\n\n"
             f"## Grounding check\nRate: {rate} ({checked} numbers checked)\n"
             f"Unmatched: {', '.join(unmatched) or 'none'}\n\n"
+            f"Verdict words: {', '.join(flagged) or 'none'}\n\n"
             f"## Evidence (price data from Yahoo Finance)\n{evidence}\n\n"
             "Educational only, not financial advice.\n")
 

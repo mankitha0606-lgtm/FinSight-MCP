@@ -60,18 +60,13 @@ def compare(ticker: str, infos: dict) -> dict:
 
 
 @mcp.tool
-def compare_peers(ticker: str, peers: list[str] | None = None) -> dict:
-    """Compare a stock's P/E, price-to-book, ROE and margin with peer companies.
-    Leave peers empty to use the built-in group that contains the ticker."""
+def compare_peers(ticker: str) -> dict:
+    """Compare a stock's P/E, price-to-book, ROE and margin with its peer group."""
     ticker = ticker.strip().upper()
-    if peers is None:
-        group = next((g for g in PEER_GROUPS.values() if ticker in g), None)
-        if group is None:
-            raise ValueError(f"No built-in peer group for {ticker}. Pass a peers list.")
-        peers = [t for t in group if t != ticker]
-    peers = [p.strip().upper() for p in peers if p.strip().upper() != ticker]
-    if len(peers) < 2:
-        raise ValueError("Need at least 2 peers")
+    group = next((g for g in PEER_GROUPS.values() if ticker in g), None)
+    if group is None:
+        raise ValueError(f"{ticker} is not in PEER_GROUPS. Ask the user to add it.")
+    peers = [t for t in group if t != ticker]
     infos = {t: fetch_info(t) for t in [ticker, *peers[:5]]}
     metrics = compare(ticker, infos)
     lines = []

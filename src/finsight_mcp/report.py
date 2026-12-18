@@ -11,7 +11,7 @@ QUESTION = "How does INFY.NS compare with its peers on valuation and profitabili
 REPORTS = Path(__file__).parent / "reports"
 METHOD_LABELS = {95.0, 5.0}  # "95% VaR" and "5% of days" are definitions, not results
 VERDICT_WORDS = ["undervalued", "overvalued", "attractive", "favorabl", "superior",
-                 "outstanding", "compelling", "stronger", "weaker", "recommend"]
+                 "outstanding", "compelling", "stronger", "weaker", "recommend","strong", "stands out", "effective"]
 
 
 def numbers_in(value) -> set:

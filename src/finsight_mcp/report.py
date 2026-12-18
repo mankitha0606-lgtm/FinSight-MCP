@@ -7,7 +7,7 @@ from pathlib import Path
 
 import agent
 
-QUESTION = "What is the recent news sentiment for INFY.NS over the last 30 days?"
+QUESTION = "What does the annual report say about currency risk? Cite page numbers."
 REPORTS = Path(__file__).parent / "reports"
 METHOD_LABELS = {95.0, 5.0}  # "95% VaR" and "5% of days" are definitions, not results
 VERDICT_WORDS = ["undervalued", "overvalued", "attractive", "favorabl", "superior",

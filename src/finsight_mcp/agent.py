@@ -24,6 +24,7 @@ SERVERS = {"mcpServers": {
     "news": {"command": sys.executable, "args": [str(HERE / "news_server.py")]},
     "filings": {"command": sys.executable, "args": [str(HERE / "filings_server.py")]},
     "explain": {"command": sys.executable, "args": [str(HERE / "explain_server.py")]},
+    "signals": {"command": sys.executable, "args": [str(HERE / "signals_server.py")]},
 }}
 
 # wrap_tool_call : langchain decorator used to create middleware around tool execution
@@ -61,4 +62,5 @@ if __name__ == "__main__":
     " Never restate table values in your own words. Copy the table text exactly, in quotation marks, with its page number." \
     "For claims, report the tool's numbers and verdict exactly. For price moves, show the stock's change, the market's change and the headlines as possible context, and never state a cause as fact." \
     "For price moves, copy vs_market_text, vs_peers_text and pattern exactly as given. Never infer a cause, and never treat missing headlines as evidence." \
-    "For price moves, end the answer with summary_text copied exactly, and add no further conclusion after it.")))
+    "For price moves, end the answer with summary_text copied exactly, and add no further conclusion after it."\
+    " For news-versus-price questions, copy status and summary_text exactly and add no conclusion.")))

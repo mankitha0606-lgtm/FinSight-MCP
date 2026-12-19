@@ -7,13 +7,15 @@ from pathlib import Path
 
 import agent
 
-QUESTION = "Someone says INFY.NS returned 40% over the last year. Is that true?" \
-           "How did INFY.NS move on 2026-12-16 compared with the market and its peers?"
+QUESTION = "How did INFY.NS move on 2026-12-16 compared with the market and its peers?"
 REPORTS = Path(__file__).parent / "reports"
 METHOD_LABELS = {95.0, 5.0}  # "95% VaR" and "5% of days" are definitions, not results
 VERDICT_WORDS = ["undervalued", "overvalued", "attractive", "favorabl", "superior",
                  "outstanding", "compelling", "stronger", "weaker", "recommend",
                  "strong", "stands out", "effective"]
+CAUSE_PHRASES = ["driven by", "caused by", "due to", "because of", "as a result of",
+                 "attributed to", "suggesting", "implies", "appears to reflect",
+                 "rather than"]
 NUMBER = r"\d[\d,]*(?:\.\d+)?"
 # Figures worth checking: decimals, percentages, rupee amounts, and amounts in crore etc.
 FIGURE = (r"\d[\d,]*\.\d+%?|\d+%|(?<=₹)\s?\d[\d,]*(?:\.\d+)?"
@@ -91,6 +93,10 @@ def check_pages(answer: str, outputs: list):
     return len(cited), sorted(p for p in cited if float(p) not in known)
 
 
+def cause_phrases(answer: str) -> list:
+    return [p for p in CAUSE_PHRASES if p in answer.lower()]
+
+
 def check_symbols(answer: str, outputs: list) -> list:
     """Dollar, euro or pound signs in the answer must appear in the tool results."""
     evidence = " ".join(strings_in([parse(t) for t in outputs]))
@@ -116,6 +122,7 @@ def build_report(question: str, answer: str, results: list) -> str:
             f"- Pages cited that appear in evidence: {pages - len(bad_pages)} of {pages}. "
             f"Not found: {', '.join(map(str, bad_pages)) or 'none'}\n"
             f"- Currency symbols not found in evidence: {', '.join(bad_symbols) or 'none'}\n"
+            f"- Cause wording (each must be backed by evidence): {', '.join(cause_phrases(answer)) or 'none'}\n"
             f"- Verdict words: {', '.join(flagged) or 'none'}\n"
             "- These checks do not catch wrong wording, wrong table columns or missing context. "
             "Read the answer against the evidence.\n\n"

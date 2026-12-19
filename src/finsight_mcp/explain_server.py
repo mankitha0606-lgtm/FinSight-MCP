@@ -35,6 +35,28 @@ def judge(claimed: float, actual: float) -> str:
     return "roughly consistent" if gap <= 5 else "not consistent"
 
 
+def compare_text(stock_move: float, other_move, label: str):
+    """A plain sentence so the model never has to work out better/worse itself."""
+    if other_move is None:
+        return None
+    gap = round(stock_move - other_move, 2)
+    if gap == 0:
+        return f"the same as {label}"
+    return f"{abs(gap)} points {'better' if gap > 0 else 'worse'} than {label}"
+
+
+def pattern(stock_move: float, market_move, peer_median) -> str:
+    near_market = market_move is not None and abs(stock_move - market_move) <= 1
+    near_peers = peer_median is not None and abs(stock_move - peer_median) <= 1
+    if near_market and near_peers:
+        return "similar to both the market and its peers"
+    if near_market:
+        return "similar to the market, but not its peers"
+    if near_peers:
+        return "similar to its peers, but not the market"
+    return "different from both the market and its peers"
+
+
 def peer_moves(ticker: str, move_date: str):
     """The same day's change for the stock's peers (None for a peer with no data)."""
     group = next((g for g in PEER_GROUPS.values() if ticker in g), None)
@@ -114,10 +136,9 @@ def explain_move(ticker: str, move_date: str, window_days: int = 2) -> dict:
         "ticker": ticker, "date": move_date, "stock_change_pct": stock[move_date],
         "market_change_pct": market_move,
         "relative_to_market_pct": None if market_move is None else round(stock[move_date] - market_move, 2),
-        "headline_summary": summarize(rows), "headlines": rows,
         "meaning": "Context only, not a cause. A stock move close to the market's move was "
                    "probably market-wide, and one close to its peers' median was probably sector-wide. Headlines near the date may be unrelated to the move. "
-                   "Never state a cause as fact.",
+                   "Never state a cause as fact. Having no headlines says nothing about the cause.",
     }
     peers = peer_moves(ticker, move_date)
     known = [v for v in (peers or {}).values() if v is not None]
@@ -126,9 +147,23 @@ def explain_move(ticker: str, move_date: str, window_days: int = 2) -> dict:
     if len(known) >= 2:
         result["peer_median_change_pct"] = round(median(known), 2)
         result["relative_to_peers_pct"] = round(stock[move_date] - median(known), 2)
-    if not rows:
-        result["note"] = ("No headlines naming this company near that date. "
-                          "Yahoo keeps only recent news, so older dates will have none.")
+    result["vs_market_text"] = compare_text(stock[move_date], market_move, "the market")
+    result["vs_peers_text"] = compare_text(stock[move_date], result.get("peer_median_change_pct"),
+                                           "the peer median")
+    result["pattern"] = pattern(stock[move_date], market_move, result.get("peer_median_change_pct"))
+    peer_part = ("" if result.get("peer_median_change_pct") is None
+                 else f"; the peer median changed {result['peer_median_change_pct']}%")
+    market_part = "" if market_move is None else f"; the market changed {market_move}%"
+    result["summary_text"] = (f"{ticker} changed {stock[move_date]}% on {move_date}{market_part}"
+                              f"{peer_part}. Its move was {result['pattern']}. This describes "
+                              "prices only, not a cause.")
+    result["pattern_rule"] = "Within 1 percentage point counts as similar. This describes the price pattern only, not a cause."
+    if rows:
+        result["headline_summary"] = summarize(rows)
+        result["headlines"] = rows
+    else:
+        result["note"] = ("No matching headlines were available, so news was not part of this "
+                          "analysis. This is not evidence for or against any cause.")
     return result
 
 

@@ -59,4 +59,6 @@ if __name__ == "__main__":
     "For filings, call search_filings with top_k 3 and quote short passages rather than summarising tables."\
     " For filings, report each figure with the page it came from, and keep Group and Company figures separate."\
     " Never restate table values in your own words. Copy the table text exactly, in quotation marks, with its page number." \
-    "For claims, report the tool's numbers and verdict exactly. For price moves, show the stock's change, the market's change and the headlines as possible context, and never state a cause as fact.")))
+    "For claims, report the tool's numbers and verdict exactly. For price moves, show the stock's change, the market's change and the headlines as possible context, and never state a cause as fact." \
+    "For price moves, copy vs_market_text, vs_peers_text and pattern exactly as given. Never infer a cause, and never treat missing headlines as evidence." \
+    "For price moves, end the answer with summary_text copied exactly, and add no further conclusion after it.")))

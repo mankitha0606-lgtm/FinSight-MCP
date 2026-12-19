@@ -54,3 +54,8 @@ def test_cause_wording_is_flagged():
     assert cause_phrases(text) == ["driven by", "suggesting"]
     assert cause_phrases("No news, which implies a sector move.") == ["implies"]
     assert cause_phrases("INFY fell 3.12% and peers fell 2.71%.") == []
+
+def test_run_checks_collects_everything():
+    from report import run_checks
+    c = run_checks("The stock looks attractive at 25.5%.", NUMBERS)
+    assert c["figures_unmatched"] == ["25.5%"] and c["verdict_words"] == ["attractive"]

@@ -1,0 +1,56 @@
+# Evaluation
+
+This is a development record and a small fixed test set, not a benchmark. Automatic checks
+can show that an answer is **wrong**; they cannot show that it is **right**.
+
+## 1. Unit tests
+
+`uv run pytest tests` covers the calculations (returns, volatility, VaR, beta, risk shares,
+BM25 search, peer medians, sentiment aggregation), the safety rules (only files in the
+`filings` folder can be opened, input limits) and every answer check.
+
+## 2. Fixed question set
+
+`evaluate.py` asks eight questions (one per capability) and records, for each answer:
+
+- whether the expected tool was called
+- figures found in the evidence, and all flags raised by the checks
+- with `--repeat 2`, whether repeated runs gave the identical answer
+- run time
+
+Results of the latest run (paste from `evaluation/eval_*.md` after reading each answer):
+
+| Case | Right tool | Figures matched | Flags | Identical runs | Manual review: correct? |
+|---|---|---|---|---|---|
+|  |  |  |  |  |  |
+
+## 3. Failures found during development, and how each was handled
+
+Each of these happened in a real run and was found by reading the answer against the evidence.
+
+| # | What went wrong | What was done |
+|---|---|---|
+| 1 | The model chose its own two peers for a comparison, changing the median | Peer groups are fixed in code; the model cannot pass peers |
+| 2 | Verdict words ("undervalued", "attractive") despite instructions | Verdict-word flag in the report; ranks and gaps supplied by code |
+| 3 | Rank claims were wrong ("TCS follows INFY at 18.22%") | The tool returns `rank_highest_first` and summary lines |
+| 4 | 11 of 13 Yahoo headlines for Infosys did not name the company; ticker tags were empty | Company-name filter; skipped count reported |
+| 5 | An "average sentiment" from 2 headlines | Minimum of 3 headlines; average hidden below that |
+| 6 | Grounding score of 0%, a false alarm: figures sat inside excerpt text | The checker reads numbers inside text |
+| 7 | Rupee amounts written with a dollar sign (the PDF rupee sign extracted as a backtick) | Currency-symbol check; warning in the tool text |
+| 8 | Table years reversed, figures from two pages mixed, reply cut off, answers different on each run | Temperature 0, larger context, reply limit, excerpt cap; quotations verified |
+| 9 | "Slightly better than peers" when the stock was 0.41 points worse | Comparison sentences and a pattern label written by code |
+| 10 | A cause inferred from missing headlines, three times | Empty headline fields removed; cause-wording flag; code-written summary |
+| 11 | A 30-day price change compared with a week of headlines | Price measured over the same span as the headlines |
+| 12 | A $1.8bn payment by the company scored as positive news | Documented limit: headline sentiment is not company impact |
+
+## 4. What the checks cannot do
+
+- Items 9 and 10 passed every figure check. Wording and direction need a human reader.
+- Run-to-run stability depends on temperature 0 and a fixed model. A different model needs re-testing.
+- The question set is small and uses a few Indian large-cap stocks, so it says little about other markets.
+
+## 5. Possible next steps
+
+Run the question set on a larger local model and compare the flag counts; add questions with
+known answers so correctness, not only consistency, can be scored automatically; build the
+personal-finance and forecasting features that were planned but not started.

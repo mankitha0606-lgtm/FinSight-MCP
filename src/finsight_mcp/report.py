@@ -103,36 +103,54 @@ def check_symbols(answer: str, outputs: list) -> list:
     return [s for s in sorted(set(re.findall(r"[$€£]", answer))) if s not in evidence]
 
 
-def build_report(question: str, answer: str, results: list) -> str:
-    outputs = [text for _, _, text in results]
+def run_checks(answer: str, outputs: list) -> dict:
+    """All automatic checks on an answer, as one dictionary."""
     checked, unmatched = check_grounding(answer, outputs)
-    rate = f"{(checked - len(unmatched)) / checked:.0%}" if checked else "no figures to check"
     quotes, bad_quotes = check_quotes(answer, outputs)
     pages, bad_pages = check_pages(answer, outputs)
-    bad_symbols = check_symbols(answer, outputs)
-    flagged = [w for w in VERDICT_WORDS if re.search(w, answer, re.I)]
+    return {
+        "figures_checked": checked, "figures_unmatched": unmatched,
+        "quotes": quotes, "quotes_unmatched": bad_quotes,
+        "pages": pages, "pages_unmatched": bad_pages,
+        "symbols_unmatched": check_symbols(answer, outputs),
+        "cause_phrases": cause_phrases(answer),
+        "verdict_words": [w for w in VERDICT_WORDS if re.search(w, answer, re.I)],
+    }
+
+
+def build_report(question: str, answer: str, results: list) -> str:
+    c = run_checks(answer, [text for _, _, text in results])
+    checked, unmatched = c["figures_checked"], c["figures_unmatched"]
+    rate = f"{(checked - len(unmatched)) / checked:.0%}" if checked else "no figures to check"
     evidence = "\n".join(f"### {name} {args}\n```\n{text}\n```" for name, args, text in results)
     return (f"# FinSight report\nCreated: {datetime.now():%Y-%m-%d %H:%M}\n\n"
             f"**Question:** {question}\n\n## Answer\n{answer}\n\n"
             f"## Checks\n"
             f"- Figures found in evidence: {rate} ({checked} checked). "
             f"Not found: {', '.join(unmatched) or 'none'}\n"
-            f"- Quotations found in evidence: {quotes - len(bad_quotes)} of {quotes}. "
-            f"Not found: {'; '.join(q[:60] + '...' for q in bad_quotes) or 'none'}\n"
-            f"- Pages cited that appear in evidence: {pages - len(bad_pages)} of {pages}. "
-            f"Not found: {', '.join(map(str, bad_pages)) or 'none'}\n"
-            f"- Currency symbols not found in evidence: {', '.join(bad_symbols) or 'none'}\n"
-            f"- Cause wording (each must be backed by evidence): {', '.join(cause_phrases(answer)) or 'none'}\n"
-            f"- Verdict words: {', '.join(flagged) or 'none'}\n"
+            f"- Quotations found in evidence: {c['quotes'] - len(c['quotes_unmatched'])} of {c['quotes']}. "
+            f"Not found: {'; '.join(q[:60] + '...' for q in c['quotes_unmatched']) or 'none'}\n"
+            f"- Pages cited that appear in evidence: {c['pages'] - len(c['pages_unmatched'])} of {c['pages']}. "
+            f"Not found: {', '.join(map(str, c['pages_unmatched'])) or 'none'}\n"
+            f"- Currency symbols not found in evidence: {', '.join(c['symbols_unmatched']) or 'none'}\n"
+            f"- Cause wording (each must be backed by evidence): {', '.join(c['cause_phrases']) or 'none'}\n"
+            f"- Verdict words: {', '.join(c['verdict_words']) or 'none'}\n"
             "- These checks do not catch wrong wording, wrong table columns or missing context. "
             "Read the answer against the evidence.\n\n"
             f"## Evidence\n{evidence}\n\n"
             "Educational only, not financial advice.\n")
 
 
+async def run_question(question: str):
+    """Ask the agent one question. Returns (answer, tool results of this question only)."""
+    agent.TOOL_RESULTS.clear()  # results from an earlier question must not leak in
+    answer = await agent.ask(question)
+    return answer, list(agent.TOOL_RESULTS)
+
+
 async def main():
-    answer = await agent.ask(QUESTION)
-    report = build_report(QUESTION, answer, agent.TOOL_RESULTS)
+    answer, results = await run_question(QUESTION)
+    report = build_report(QUESTION, answer, results)
     REPORTS.mkdir(exist_ok=True)
     path = REPORTS / f"report_{datetime.now():%Y%m%d_%H%M%S}.md"
     path.write_text(report, encoding="utf-8")

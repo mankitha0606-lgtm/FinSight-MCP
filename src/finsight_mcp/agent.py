@@ -23,6 +23,7 @@ SERVERS = {"mcpServers": {
     "peers": {"command": sys.executable, "args": [str(HERE / "peer_server.py")]},
     "news": {"command": sys.executable, "args": [str(HERE / "news_server.py")]},
     "filings": {"command": sys.executable, "args": [str(HERE / "filings_server.py")]},
+    "explain": {"command": sys.executable, "args": [str(HERE / "explain_server.py")]},
 }}
 
 # wrap_tool_call : langchain decorator used to create middleware around tool execution
@@ -57,4 +58,5 @@ if __name__ == "__main__":
     "For filings, quote or paraphrase only text returned by the tool, and always cite the PDF page number." \
     "For filings, call search_filings with top_k 3 and quote short passages rather than summarising tables."\
     " For filings, report each figure with the page it came from, and keep Group and Company figures separate."\
-    " Never restate table values in your own words. Copy the table text exactly, in quotation marks, with its page number.")))
+    " Never restate table values in your own words. Copy the table text exactly, in quotation marks, with its page number." \
+    "For claims, report the tool's numbers and verdict exactly. For price moves, show the stock's change, the market's change and the headlines as possible context, and never state a cause as fact.")))

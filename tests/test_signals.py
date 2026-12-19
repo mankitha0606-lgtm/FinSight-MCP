@@ -30,7 +30,7 @@ def test_tool_end_to_end(monkeypatch):
     today = date.today()
     prices = {str(today - timedelta(days=i)): 75.0 + i for i in range(1, 25)}
     monkeypatch.setattr(s, "closed_prices", lambda t, p: dict(sorted(prices.items())))
-    posted = (today - timedelta(days=2)).isoformat() + "T09:00:00Z"
+    posted = (today - timedelta(days=10)).isoformat() + "T09:00:00Z"
     monkeypatch.setattr(s, "fetch_headlines", lambda t, c: [
         {"title": f"Infosys wins deal {i}", "published": posted, "source": "x", "link": "u"} for i in range(4)])
     monkeypatch.setattr(s, "score_titles", lambda titles: [
@@ -38,6 +38,7 @@ def test_tool_end_to_end(monkeypatch):
     result = s.compare_news_and_price("infy.ns", 30)
     assert result["status"] == "disagree"   # the price series above falls over time
     assert result["headline_count"] == 4 and result["price_change_pct"] < -3
+    assert result["price_start_date"] == str(today - timedelta(days=11))  # the close before the news
 
 
 def test_days_are_validated():

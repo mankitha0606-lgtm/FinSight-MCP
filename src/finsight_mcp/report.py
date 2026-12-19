@@ -7,7 +7,7 @@ from pathlib import Path
 
 import agent
 
-QUESTION = "How did INFY.NS move on 2026-12-16 compared with the market and its peers?"
+QUESTION = "What does the annual report say about currency risk? Cite PDF page numbers."
 REPORTS = Path(__file__).parent / "reports"
 METHOD_LABELS = {95.0, 5.0}  # "95% VaR" and "5% of days" are definitions, not results
 VERDICT_WORDS = ["undervalued", "overvalued", "attractive", "favorabl", "superior",
@@ -15,7 +15,7 @@ VERDICT_WORDS = ["undervalued", "overvalued", "attractive", "favorabl", "superio
                  "strong", "stands out", "effective"]
 CAUSE_PHRASES = ["driven by", "caused by", "due to", "because of", "as a result of",
                  "attributed to", "suggesting", "implies", "appears to reflect",
-                 "rather than"]
+                 "rather than", "could indicate", "may be driving"]
 NUMBER = r"\d[\d,]*(?:\.\d+)?"
 # Figures worth checking: decimals, percentages, rupee amounts, and amounts in crore etc.
 FIGURE = (r"\d[\d,]*\.\d+%?|\d+%|(?<=₹)\s?\d[\d,]*(?:\.\d+)?"

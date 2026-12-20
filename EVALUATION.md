@@ -11,7 +11,7 @@ BM25 search, peer medians, sentiment aggregation), the safety rules (only files 
 
 ## 2. Fixed question set
 
-`evaluate.py` asks eight questions (one per capability) and records, for each answer:
+`evaluate.py` asks eleven questions (one per capability) and records, for each answer:
 
 - whether the expected tool was called
 - figures found in the evidence, and all flags raised by the checks

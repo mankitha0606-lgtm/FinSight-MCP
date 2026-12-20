@@ -14,6 +14,9 @@ EXAMPLES = {
     "Check a claim": "Someone says INFY.NS returned 40% over the last year. Is that true?",
     "Why did it move?": "How did INFY.NS move on 2026-12-16 compared with the market and its peers?",
     "News vs price": "Do the news and the price tell the same story for RELIANCE.NS over the last 30 days?",
+    "My spending": "Summarise my spending for the latest month and list any unusual payments.",
+    "Savings goal": "If I invest Rs 12000 a month for 15 years starting with Rs 100000, assuming 10% return and 15% volatility, how likely am I to reach Rs 5000000?",
+    "Capital gains (indicative)": "What are my capital gains and indicative tax for the financial year 2025-26?",
 }
 
 st.set_page_config(page_title="FinSight", layout="wide")

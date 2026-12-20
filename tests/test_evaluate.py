@@ -20,7 +20,7 @@ def test_wrong_tool_and_flags_are_counted():
 
 
 def test_every_case_names_a_tool():
-    assert len(evaluate.CASES) == 8 and all(tool for _, _, tool in evaluate.CASES)
+    assert len(evaluate.CASES) == 11 and all(tool for _, _, tool in evaluate.CASES)
 
 
 def test_earlier_runs_are_removed_but_the_new_one_and_other_files_stay(tmp_path):

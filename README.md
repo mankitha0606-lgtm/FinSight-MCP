@@ -43,9 +43,16 @@ Question --> LangChain agent (Qwen3.5 4B via Ollama, temperature 0)
 | Check a claim such as "returned 40%" | `explain`: `check_return_claim` |
 | What did a stock do on a day, against the market and its peers? | `explain`: `find_big_moves`, `explain_move` |
 | Do news sentiment and price agree? | `signals`: `compare_news_and_price` |
+| Where did my money go, and what looks unusual? | `expenses`: `summarize_expenses`, `find_unusual_expenses`, `project_month_end` |
+| How likely is a savings goal? (simulation under your assumptions) | `goal`: `plan_goal` |
+| Capital gains and indicative tax from a trade history (listed Indian shares) | `tax`: `summarize_capital_gains` |
 
-Not built: expense analysis, goal planner, tax summary, market regimes, volatility
-forecasting, scheduled digest.
+Not built: market regimes, volatility forecasting, scheduled digest.
+
+The spending and trade files in `src/finsight_mcp` (`expenses.csv`, `trades.csv`) are made-up
+samples. If you use your own, keep them out of Git. The tax tool is indicative only: its rates
+were checked against secondary sources, it ignores surcharge, brokerage and earlier-year
+losses, and its results should be checked with a Chartered Accountant.
 
 ## Setup
 
@@ -67,7 +74,8 @@ Put a company annual report PDF in a `filings` folder at the project root. Edit
 ```powershell
 uv run streamlit run src/finsight_mcp/app.py     # web interface
 uv run python src/finsight_mcp/report.py         # one question, saved as a report
-uv run python src/finsight_mcp/evaluate.py       # the fixed evaluation set
+uv run python src/finsight_mcp/evaluate.py --label round1    # the fixed evaluation set, kept in its own folder
+uv run python src/finsight_mcp/evaluate.py --only stress --clean   # a few cases; delete earlier runs
 uv run pytest tests                              # unit tests
 ```
 

@@ -16,3 +16,6 @@ cache/
 
 reports/
 evaluation/
+
+src/finsight_mcp/expenses.csv
+src/finsight_mcp/trades.csv

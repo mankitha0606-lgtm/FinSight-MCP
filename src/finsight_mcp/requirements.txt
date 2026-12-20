@@ -1,4 +1,0 @@
-langchain[mcp]>=1.4,<2
-langchain-anthropic
-yfinance
-diskcache

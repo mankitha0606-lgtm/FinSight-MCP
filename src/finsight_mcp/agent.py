@@ -25,6 +25,9 @@ SERVERS = {"mcpServers": {
     "filings": {"command": sys.executable, "args": [str(HERE / "filings_server.py")]},
     "explain": {"command": sys.executable, "args": [str(HERE / "explain_server.py")]},
     "signals": {"command": sys.executable, "args": [str(HERE / "signals_server.py")]},
+    "expenses": {"command": sys.executable, "args": [str(HERE / "expenses_server.py")]},
+    "goal": {"command": sys.executable, "args": [str(HERE / "goal_server.py")]},
+    "tax": {"command": sys.executable, "args": [str(HERE / "tax_server.py")]},
 }}
 
 # wrap_tool_call : langchain decorator used to create middleware around tool execution
@@ -41,7 +44,7 @@ async def log_tools(request, handler):
 
 
 async def ask(question, model=None, server=SERVERS):
-    model = model or ChatOllama(model="qwen3.5:4b", num_ctx=8192, num_predict=1500, temperature=0)
+    model = model or ChatOllama(model="qwen3.5:4b", num_ctx=12288, num_predict=1500, temperature=0)
     async with MCPAdapter(server) as adapter:
         tools = await adapter.list_tools()
         agent = create_agent(model, tools, middleware=[log_tools],
@@ -63,4 +66,6 @@ if __name__ == "__main__":
     "For claims, report the tool's numbers and verdict exactly. For price moves, show the stock's change, the market's change and the headlines as possible context, and never state a cause as fact." \
     "For price moves, copy vs_market_text, vs_peers_text and pattern exactly as given. Never infer a cause, and never treat missing headlines as evidence." \
     "For price moves, end the answer with summary_text copied exactly, and add no further conclusion after it."\
-    " For news-versus-price questions, copy status and summary_text exactly and add no conclusion.")))
+    " For news-versus-price questions, copy status and summary_text exactly and add no conclusion." \
+    "For risk figures and stress tests, copy summary_text exactly. For risk drivers, copy summary_lines exactly and add no ranking of your own."\
+    " For spending, goals and tax, copy summary_text and summary_lines exactly. State that goal results are simulations under assumptions and that tax figures are indicative and should be checked with a Chartered Accountant.")))

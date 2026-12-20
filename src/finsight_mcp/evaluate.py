@@ -2,13 +2,19 @@
 
     uv run python src/finsight_mcp/evaluate.py            # one run of each question
     uv run python src/finsight_mcp/evaluate.py --repeat 2 # also tests consistency
+    uv run python src/finsight_mcp/evaluate.py --label round2_after_fixes
+    uv run python src/finsight_mcp/evaluate.py --clean    # delete earlier runs after this one
 
-The automatic scores are NOT a measure of correctness. Fill in the manual column of the
-saved table by reading each answer against its evidence.
+Every run is kept in its own folder unless you ask for --clean.
+
+The automatic scores are NOT a measure of correctness. Open each report file listed in the
+saved table, read the answer against its evidence, and fill in the manual column.
 """
 import argparse
 import asyncio
 import json
+import re
+import shutil
 import time
 from datetime import datetime
 from pathlib import Path
@@ -45,7 +51,7 @@ def score_case(expected_tool: str, answer: str, results: list) -> dict:
     }
 
 
-async def evaluate(repeat: int) -> list:
+async def evaluate(repeat: int, folder=None) -> list:
     rows = []
     for name, question, expected in CASES:
         answers = []
@@ -55,10 +61,14 @@ async def evaluate(repeat: int) -> list:
                 answer, results = await report.run_question(question)
                 row = score_case(expected, answer, results)
                 row["error"] = None
+                if folder:  # one file per answer: the answer, the checks and the evidence
+                    (folder / f"{name}_run{run + 1}.md").write_text(
+                        report.build_report(question, answer, results), encoding="utf-8")
             except Exception as exc:  # a failed run is a result too
                 answer, row = "", {"right_tool_called": False, "tools_called": [], "figures_checked": 0,
                                    "figures_unmatched": [], "flags": 0, "checks": {}, "error": repr(exc)}
-            row.update(case=name, run=run + 1, seconds=round(time.time() - started), answer=answer)
+            row.update(case=name, run=run + 1, seconds=round(time.time() - started), answer=answer,
+                       file=f"{name}_run{run + 1}.md")
             answers.append(answer)
             rows.append(row)
         if repeat > 1:
@@ -67,17 +77,40 @@ async def evaluate(repeat: int) -> list:
     return rows
 
 
+def clear_previous(out: Path, keep_stamp: str) -> int:
+    """Delete what earlier runs left in the evaluation folder. Only items this script creates
+    (run_* folders and eval_* tables) are touched, and the current run's items are kept."""
+    removed = 0
+    if not out.exists():
+        return removed
+    for item in out.iterdir():
+        if keep_stamp in item.name:
+            continue
+        if item.is_dir() and item.name.startswith("run_"):
+            shutil.rmtree(item)
+            removed += 1
+        elif item.is_file() and item.name.startswith("eval_") and item.suffix in {".md", ".json"}:
+            item.unlink()
+            removed += 1
+    return removed
+
+
+def clean_label(label: str) -> str:
+    """A label that is safe to use in a file name: letters, digits, dash and underscore."""
+    return re.sub(r"[^A-Za-z0-9_-]", "", label)[:40]
+
+
 def to_markdown(rows: list) -> str:
     lines = [f"# Evaluation run {datetime.now():%Y-%m-%d %H:%M}", "",
              "Automatic checks only. The last column must be filled in by reading each answer "
              "against its evidence.", "",
-             "| Case | Run | Right tool | Figures matched | Flags | Identical runs | Seconds | Error | Manual review (correct? notes) |",
-             "|---|---|---|---|---|---|---|---|---|"]
+             "| Case | Run | Right tool | Figures matched | Flags | Identical runs | Seconds | Error | Report file | Manual review (correct? notes) |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         matched = f"{r['figures_checked'] - len(r['figures_unmatched'])}/{r['figures_checked']}"
         same = r.get("identical_across_runs", "n/a")
         lines.append(f"| {r['case']} | {r['run']} | {'yes' if r['right_tool_called'] else 'NO'} | {matched} "
-                     f"| {r['flags']} | {same} | {r['seconds']} | {r['error'] or ''} |  |")
+                     f"| {r['flags']} | {same} | {r['seconds']} | {r['error'] or ''} | {r['file']} |  |")
     called = sum(r["right_tool_called"] for r in rows)
     lines += ["", f"Right tool called in {called} of {len(rows)} runs."]
     return "\n".join(lines) + "\n"
@@ -86,11 +119,28 @@ def to_markdown(rows: list) -> str:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--repeat", type=int, default=1, choices=[1, 2, 3])
+    parser.add_argument("--label", default="", help="name for this run, e.g. round1_before_fixes")
+    parser.add_argument("--clean", action="store_true",
+                        help="after this run, delete the results of all earlier runs")
+    parser.add_argument("--only", default="", help="comma-separated case names, e.g. stress,portfolio")
     args = parser.parse_args()
-    results = asyncio.run(evaluate(args.repeat))
-    OUT.mkdir(exist_ok=True)
+    if args.only:
+        wanted = {n.strip() for n in args.only.split(",")}
+        unknown = wanted - {name for name, _, _ in CASES}
+        if unknown:
+            raise SystemExit(f"Unknown case(s): {', '.join(sorted(unknown))}")
+        CASES[:] = [c for c in CASES if c[0] in wanted]
     stamp = f"{datetime.now():%Y%m%d_%H%M%S}"
-    (OUT / f"eval_{stamp}.md").write_text(to_markdown(results), encoding="utf-8")
-    (OUT / f"eval_{stamp}.json").write_text(json.dumps(results, indent=2, default=str), encoding="utf-8")
+    label = clean_label(args.label)
+    name = f"{stamp}_{label}" if label else stamp
+    folder = OUT / f"run_{name}"
+    folder.mkdir(parents=True, exist_ok=True)
+    results = asyncio.run(evaluate(args.repeat, folder))
+    (OUT / f"eval_{name}.md").write_text(to_markdown(results), encoding="utf-8")
+    (OUT / f"eval_{name}.json").write_text(json.dumps(results, indent=2, default=str), encoding="utf-8")
     print(to_markdown(results))
-    print("Saved to", OUT)
+    print("Table:", OUT / f"eval_{name}.md")
+    print("One report per answer:", folder)
+    if args.clean:
+        removed = clear_previous(OUT, stamp)
+        print(f"Removed {removed} item(s) from earlier runs.")

@@ -87,6 +87,10 @@ def stress_test(market_fall_pct: float | str = 10) -> dict:
         "market_fall_pct": market_fall_pct,
         "estimated_portfolio_fall_pct": round(fall, 2),
         "beta": {t: round(b, 2) for t, b in betas.items()},
+        "summary_text": (f"A {market_fall_pct:g}% fall in the Nifty 50 corresponds to an estimated "
+                         f"{round(fall, 2)}% fall in the portfolio. Betas: "
+                         + ", ".join(f"{t} {round(b, 2)}" for t, b in betas.items())
+                         + ". A beta above 1 means the stock has tended to move more than the market."),
         "meaning": "Rough estimate from 1 year of beta to the Nifty 50. "
                    "Real crashes can be much worse. Not a forecast.",
     }
@@ -98,7 +102,12 @@ def get_risk_drivers() -> dict:
     weights, prices = load_all("1y")
     table = pd.DataFrame({t: daily_returns(p) for t, p in prices.items()}).dropna()
     share = contributions(table, pd.Series(weights)).sort_values(ascending=False)
+    by_weight = sorted(weights, key=weights.get, reverse=True)
+    lines = [f"{t}: weight {weights[t] * 100:.2f}% (rank {by_weight.index(t) + 1} of {len(by_weight)} by weight), "
+             f"risk share {float(share[t]) * 100:.2f}% (rank {list(share.index).index(t) + 1} of {len(share)} by risk share)"
+             for t in share.index]
     return {
+        "summary_lines": lines,
         "stocks": {t: {"weight_pct": round(weights[t] * 100, 2),
                        "risk_share_pct": round(float(v) * 100, 2)} for t, v in share.items()},
         "meaning": "risk_share_pct is each stock's part of total portfolio variance over 1 year.",

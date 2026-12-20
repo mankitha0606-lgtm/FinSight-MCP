@@ -7,7 +7,7 @@ from pathlib import Path
 
 import agent
 
-QUESTION = "What does the annual report say about currency risk? Cite PDF page numbers."
+QUESTION = "Summarise my spending for the latest month and list any unusual payments."
 REPORTS = Path(__file__).parent / "reports"
 METHOD_LABELS = {95.0, 5.0}  # "95% VaR" and "5% of days" are definitions, not results
 VERDICT_WORDS = ["undervalued", "overvalued", "attractive", "favorabl", "superior",

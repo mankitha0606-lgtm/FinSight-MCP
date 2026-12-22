@@ -28,6 +28,8 @@ SERVERS = {"mcpServers": {
     "expenses": {"command": sys.executable, "args": [str(HERE / "expenses_server.py")]},
     "goal": {"command": sys.executable, "args": [str(HERE / "goal_server.py")]},
     "tax": {"command": sys.executable, "args": [str(HERE / "tax_server.py")]},
+    "forecast": {"command": sys.executable, "args": [str(HERE / "forecast_server.py")]},
+    "regime": {"command": sys.executable, "args": [str(HERE / "regime_server.py")]},
 }}
 
 # wrap_tool_call : langchain decorator used to create middleware around tool execution
@@ -68,4 +70,5 @@ if __name__ == "__main__":
     "For price moves, end the answer with summary_text copied exactly, and add no further conclusion after it."\
     " For news-versus-price questions, copy status and summary_text exactly and add no conclusion." \
     "For risk figures and stress tests, copy summary_text exactly. For risk drivers, copy summary_lines exactly and add no ranking of your own."\
-    " For spending, goals and tax, copy summary_text and summary_lines exactly. State that goal results are simulations under assumptions and that tax figures are indicative and should be checked with a Chartered Accountant.")))
+    " For spending, goals and tax, copy summary_text and summary_lines exactly. State that goal results are simulations under assumptions and that tax figures are indicative and should be checked with a Chartered Accountant."\
+    " For regimes and volatility forecasts, copy summary_text and summary_lines exactly. Never say prices will rise or fall, and describe forecasts as estimates.")))

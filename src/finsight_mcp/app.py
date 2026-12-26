@@ -3,6 +3,7 @@ import asyncio
 
 import streamlit as st
 
+import agent
 import report
 
 EXAMPLES = {
@@ -17,6 +18,8 @@ EXAMPLES = {
     "My spending": "Summarise my spending for the latest month and list any unusual payments.",
     "Savings goal": "If I invest Rs 12000 a month for 15 years starting with Rs 100000, assuming 10% return and 15% volatility, how likely am I to reach Rs 5000000?",
     "Capital gains (indicative)": "What are my capital gains and indicative tax for the financial year 2025-26?",
+    "Market regime": "Is the market calm or turbulent right now, and how has my portfolio behaved in each kind of market?",
+    "Volatility outlook": "What is the expected volatility of my portfolio over the next 5 trading days?",
 }
 
 st.set_page_config(page_title="FinSight", layout="wide")
@@ -37,6 +40,9 @@ if st.button("Ask", type="primary", disabled=not question.strip()):
     outputs = [text for _, _, text in results]
     checks = report.run_checks(answer, outputs)
 
+    if agent.LAST:
+        st.caption(f"Took {agent.LAST.get('total', '?')} s: tool start-up {agent.LAST.get('startup', '?')} s, "
+                   f"{agent.LAST.get('tools', '?')} tools from {', '.join(agent.LAST.get('servers', []))}.")
     st.subheader("Answer")
     st.markdown(answer)
 

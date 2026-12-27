@@ -36,6 +36,8 @@ CASES = [
     ("spending", "Summarise my spending for the latest month and list any unusual payments.", "expenses_summarize_expenses"),
     ("goal", "If I invest Rs 12000 a month for 15 years starting with Rs 100000, assuming 10% return and 15% volatility, how likely am I to reach Rs 5000000?", "goal_plan_goal"),
     ("tax", "What are my capital gains and indicative tax for the financial year 2025-26?", "tax_summarize_capital_gains"),
+    ("data_quality", "How reliable is the data for INFY.NS?", "reliability_check_data_quality"),
+    ("investigate", "Investigate this claim about INFY.NS: revenue rose 8% in the latest quarter.", "investigation_investigate_claim"),
 ]
 
 

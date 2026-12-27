@@ -64,6 +64,7 @@ def test_bad_rows_are_reported_with_their_line(tmp_path, monkeypatch):
         e.load_transactions()
 
 
-def test_sample_data_flags_the_planted_payments():
+def test_sample_data_flags_the_planted_payments(monkeypatch):
+    monkeypatch.setattr(e, "CSV_FILE", e.CSV_FILE.with_name("expenses.sample.csv"))
     flagged = {f["description"] for f in e.find_unusual_expenses()["unusual"]}
     assert {"Amazon electronics order", "Apollo Hospital bill"} <= flagged

@@ -9,6 +9,7 @@ That check catches invented citations and numbers. It cannot prove the reasoning
 
     uv run python src/finsight_mcp/debate.py INFY.NS
 """
+import os
 import re
 import sys
 
@@ -111,7 +112,7 @@ def run_debate(ticker: str, model=None, fetch=call_tool, progress=lambda step: N
     ticker = ticker.strip().upper()
     if not re.fullmatch(r"[A-Z0-9&^.\-=]{1,20}", ticker):
         raise ValueError("That does not look like a ticker")
-    model = model or ChatOllama(model="qwen3.5:4b", num_ctx=8192, num_predict=900, temperature=0,
+    model = model or ChatOllama(model=os.getenv("FINSIGHT_MODEL", "qwen3.5:4b"), num_ctx=8192, num_predict=900, temperature=0,
                                 reasoning=False)
     evidence, missing, steps, tried = {}, [], [], set()
 

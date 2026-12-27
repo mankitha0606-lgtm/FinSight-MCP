@@ -1,7 +1,9 @@
 """LangChain agent: connects the language model to the MCP tools, starting only the tools a question needs."""
 import asyncio
 import logging
+import os
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -13,16 +15,29 @@ from langchain_ollama import ChatOllama
 from routing import select_servers
 
 HERE = Path(__file__).parent
+MODEL = os.getenv("FINSIGHT_MODEL", "qwen3.5:4b")  # any Ollama model that can call tools
 logging.basicConfig(filename=HERE / "tools.log", format="%(asctime)s %(message)s")
 log = logging.getLogger("tools")
 log.setLevel(logging.INFO)
 
-TOOL_RESULTS = []   # (tool name, arguments, result text) for the latest question
-LAST = {}           # timings and tool counts for the latest question
+
+class Latest(threading.local):
+    """What the latest question did. Each thread has its own copy, and Streamlit runs each visitor
+    in a separate thread, so two people asking at once cannot see each other's evidence."""
+
+    def __init__(self):
+        self.tool_results = []  # (tool name, arguments, result text)
+        self.stats = {}         # timings and tool counts
+
+
+latest = Latest()
+
 
 SERVER_NAMES = ["market", "analytics", "portfolio", "peers", "news", "filings", "explain",
-                "signals", "expenses", "goal", "tax", "forecast", "regime"]
-SERVERS = {"mcpServers": {name: {"command": sys.executable, "args": [str(HERE / f"{name}_server.py")]}
+                "signals", "expenses", "goal", "tax", "forecast", "regime", "reliability", "investigation"]
+SERVER_FILES = {"peers": "peer_server.py"}  # names whose file is not <name>_server.py
+SERVERS = {"mcpServers": {name: {"command": sys.executable,
+                                 "args": [str(HERE / SERVER_FILES.get(name, f"{name}_server.py"))]}
                           for name in SERVER_NAMES}}
 
 SYSTEM_PROMPT = (
@@ -50,14 +65,14 @@ async def log_tools(request, handler):
     result = await handler(request)
     log.info("RESULT %s %s (%.1fs) %s", call["name"], result.status, time.time() - started, result.content)
     if result.status == "success":
-        TOOL_RESULTS.append((call["name"], call["args"], result.text))
+        latest.tool_results.append((call["name"], call["args"], result.text))
     return result
 
 
 def make_model():
     # reasoning=False turns off the model's hidden "thinking", which is very slow on a CPU.
     # keep_alive keeps the model in memory between questions instead of reloading it.
-    return ChatOllama(model="qwen3.5:4b", num_ctx=8192, num_predict=1500, temperature=0,
+    return ChatOllama(model=MODEL, num_ctx=8192, num_predict=1500, temperature=0,
                       reasoning=False, keep_alive="30m")
 
 
@@ -67,13 +82,14 @@ async def ask(question, model=None, server=None):
     model = model or make_model()
     async with MCPAdapter(server) as adapter:
         tools = await adapter.list_tools()
-        LAST.update(servers=list(server["mcpServers"]) if isinstance(server, dict) else ["custom"],
+        latest.stats.update(servers=list(server["mcpServers"]) if isinstance(server, dict) else ["custom"],
                     tools=len(tools), startup=round(time.time() - started, 1))
         agent = create_agent(model, tools, middleware=[log_tools], system_prompt=SYSTEM_PROMPT)
         state = await agent.ainvoke({"messages": [{"role": "user", "content": question}]})
-        LAST["total"] = round(time.time() - started, 1)
-        log.info("DONE %.1fs: %d tools from %s, start-up %.1fs", LAST["total"], LAST["tools"],
-                 ",".join(LAST["servers"]), LAST["startup"])
+        stats = latest.stats
+        stats["total"] = round(time.time() - started, 1)
+        log.info("DONE %.1fs: %d tools from %s, start-up %.1fs", stats["total"], stats["tools"],
+                 ",".join(stats["servers"]), stats["startup"])
         return state["messages"][-1].text
 
 

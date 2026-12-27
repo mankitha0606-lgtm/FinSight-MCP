@@ -11,18 +11,29 @@ BM25 search, peer medians, sentiment aggregation), the safety rules (only files 
 
 ## 2. Fixed question set
 
-`evaluate.py` asks eleven questions (one per capability) and records, for each answer:
+`evaluate.py` asks thirteen questions and records, for each answer:
 
 - whether the expected tool was called
 - figures found in the evidence, and all flags raised by the checks
 - with `--repeat 2`, whether repeated runs gave the identical answer
 - run time
 
-Results of the latest run (paste from `evaluation/eval_*.md` after reading each answer):
+Latest recorded run of each case, from 19 December 2026 (before the later changes to the chat agent).
+Manual review has not been recorded yet.
 
-| Case | Right tool | Figures matched | Flags | Identical runs | Manual review: correct? |
+| Case | Right tool | Figures matched | Flags | Seconds | Manual review: correct? |
 |---|---|---|---|---|---|
-|  |  |  |  |  |  |
+| portfolio | yes | 6/6 | 0 | 157 | not yet |
+| stress | yes | 12/12 | 1 | 154 | not yet |
+| peers | yes | 12/12 | 4 | 146 | not yet |
+| news | yes | 3/3 | 2 | 1060 | not yet |
+| filings | yes | 2/2 | 0 | 157 | not yet |
+| claim | yes | 5/5 | 1 | 113 | not yet |
+| move | yes | 9/9 | 2 | 157 | not yet |
+| signals | yes | 4/4 | 3 | 179 | not yet |
+
+The expected tool was called in 8 of 8 cases. No results are recorded for spending, goal, tax,
+data_quality or investigate. A flag marks something to review; it does not prove an error.
 
 ## 3. Failures found during development, and how each was handled
 
@@ -52,5 +63,5 @@ Each of these happened in a real run and was found by reading the answer against
 ## 5. Possible next steps
 
 Run the question set on a larger local model and compare the flag counts; add questions with
-known answers so correctness, not only consistency, can be scored automatically; build the
-personal-finance and forecasting features that were planned but not started.
+known answers so correctness, not only consistency, can be scored automatically; test the
+answers from the dashboard pages in the same way.

@@ -1,7 +1,7 @@
 [project]
 name = "finsight-mcp"
 version = "0.1.0"
-description = "Add your description here"
+description = "Read-only, local finance assistant: MCP tool servers calculate, a local model explains, and code checks the answer"
 readme = "README.md"
 authors = [
     { name = "mankitha0606-lgtm", email = "mankitha0606@gmail.com" }

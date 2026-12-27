@@ -27,3 +27,8 @@ def test_an_unrecognised_question_gets_every_server():
 def test_the_configs_are_passed_through_unchanged():
     chosen = select_servers("What is my capital gains tax?", AVAILABLE)
     assert chosen == {"tax": AVAILABLE["tax"]}
+
+
+def test_data_quality_and_claim_questions_reach_their_servers():
+    assert list(select_servers("How reliable is the data for INFY.NS?", AVAILABLE)) == ["reliability"]
+    assert "investigation" in select_servers("Investigate this claim: INFY.NS revenue rose 8%", AVAILABLE)

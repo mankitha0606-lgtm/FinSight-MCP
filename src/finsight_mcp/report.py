@@ -143,9 +143,9 @@ def build_report(question: str, answer: str, results: list) -> str:
 
 async def run_question(question: str):
     """Ask the agent one question. Returns (answer, tool results of this question only)."""
-    agent.TOOL_RESULTS.clear()  # results from an earlier question must not leak in
+    agent.latest.tool_results.clear()  # results from an earlier question must not leak in
     answer = await agent.ask(question)
-    return answer, list(agent.TOOL_RESULTS)
+    return answer, list(agent.latest.tool_results)
 
 
 async def main():

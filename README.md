@@ -1,10 +1,21 @@
 # FinSight-MCP
 
+![Tests](https://github.com/mankitha0606-lgtm/FinSight-MCP/actions/workflows/tests.yml/badge.svg)
+
 A read-only, educational financial analysis assistant. A local language model decides which
 tools to call; **all calculations are done in deterministic Python code**, and every answer is
 checked against the tool results it was built from.
 
 > Not financial advice. FinSight cannot place trades and has no brokerage access.
+
+**Highlights**
+
+- The model never does the maths: Python calculates, and the model picks tools and explains.
+- Every chat answer is checked against the tool results (figures, quotations, page numbers, wording).
+- 24 MCP tool servers, a chat interface and 12 dashboard pages, mainly for Indian stocks.
+- Runs on a laptop with a local 4B model. Failures found in testing are recorded in [EVALUATION.md](EVALUATION.md).
+
+To use it with your own data, follow [SETUP.md](SETUP.md).
 
 ## The idea
 
@@ -46,28 +57,53 @@ Question --> LangChain agent (Qwen3.5 4B via Ollama, temperature 0)
 | Where did my money go, and what looks unusual? | `expenses`: `summarize_expenses`, `find_unusual_expenses`, `project_month_end` |
 | How likely is a savings goal? (simulation under your assumptions) | `goal`: `plan_goal` |
 | Capital gains and indicative tax from a trade history (listed Indian shares) | `tax`: `summarize_capital_gains` |
+| Is the market calm or turbulent? | `regime`: `current_regime`, `portfolio_by_regime` |
+| How bumpy might prices be over the next few days? | `forecast`: `forecast_volatility` |
+| How reliable is the data for a stock? | `reliability`: `check_data_quality` |
+| Does a claim about revenue or profit match the reported figures? | `investigation`: `investigate_claim` |
 
-Not built: market regimes, volatility forecasting, scheduled digest.
+A portfolio digest can also be written without the model: `uv run python src/finsight_mcp/digest.py`.
 
-The spending and trade files in `src/finsight_mcp` (`expenses.csv`, `trades.csv`) are made-up
-samples. If you use your own, keep them out of Git. The tax tool is indicative only: its rates
+### Dashboard pages
+
+These are in the web interface's sidebar. Data Reliability and Claim Investigation can also be asked about in the chat (`reliability` and `investigation` servers); the other servers are not connected to the chat agent.
+
+| Page | What it does |
+|---|---|
+| Data Reliability | Checks freshness, gaps, currency and consistency of the data |
+| Thesis Monitor | Tests whether your reasons for holding a stock still hold |
+| Hidden Exposure | Shows concentration, correlation and factor sensitivity |
+| Event Simulator | Estimates the effect of hypothetical market events |
+| Claim Investigation | Compares a claim with reported figures, headlines and filings |
+| Earnings Surprise | Compares results with expectations and tracks guidance |
+| Liquidity Risk | Estimates days to sell and likely slippage |
+| Decision Journal | Compares your buy plans with what happened |
+| Contagion | Shows how a fall in one company or index has related to your holdings |
+| Analyst Debate | Five local-model analysts and a skeptic, with citations and numbers checked by code |
+| Monitoring | Reports new price moves, news, results dates and RBI releases (`monitor.py daily` or `weekly`) |
+| India Market | Sector rotation, company events, RBI releases and NSE files you import |
+
+Your own records from these pages are saved in `src/finsight_mcp/data`, which Git ignores.
+
+`expenses.sample.csv` and `trades.sample.csv` in `src/finsight_mcp` hold made-up data. Copy them to
+`expenses.csv` and `trades.csv` to use the spending and tax tools; Git ignores your copies.
+The tax tool is indicative only: its rates
 were checked against secondary sources, it ignores surcharge, brokerage and earlier-year
 losses, and its results should be checked with a Chartered Accountant.
 
 ## Setup
 
-Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com), and
-Node.js only if you want the MCP Inspector.
+Full steps, including how to add your own data, are in [SETUP.md](SETUP.md). In short, with
+[uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com) installed (Node.js only if you
+want the MCP Inspector):
 
 ```powershell
 uv sync
-uv add streamlit                      # for the web interface
 ollama pull qwen3.5:4b                # the language model
 uv run python download_models.py      # FinBERT, about 440 MB, one time
 ```
 
-Put a company annual report PDF in a `filings` folder at the project root. Edit
-`src/finsight_mcp/portfolio.csv` (sample data) to describe a portfolio.
+Set `FINSIGHT_MODEL` to use a different Ollama model.
 
 ## Run
 
@@ -94,7 +130,10 @@ src/finsight_mcp/
   report.py             answer checks and report writing
   evaluate.py           fixed question set, scores each answer
   app.py                Streamlit interface
-tests/                  unit tests for every server and for the checks
+  pages/                the dashboard pages
+  debate.py             the five-analyst debate and its checks
+  monitor.py            daily and weekly change monitoring
+tests/                  unit tests for the servers and the checks, run on every push
 EVALUATION.md           what was tested, what failed, how each failure was handled
 ```
 

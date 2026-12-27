@@ -71,7 +71,8 @@ def test_old_sales_and_old_purchases_are_not_supported():
         t.match_fifo([trade("2017-08-01", "A", "BUY", 1, 100), trade("2025-01-01", "A", "SELL", 1, 100)])
 
 
-def test_sample_trades_give_the_hand_worked_figures():
+def test_sample_trades_give_the_hand_worked_figures(monkeypatch):
+    monkeypatch.setattr(t, "TRADES_FILE", t.TRADES_FILE.with_name("trades.sample.csv"))
     result = t.summarize_capital_gains()
     by_year = {y["financial_year"]: y for y in result["financial_years"]}
     assert by_year["2024-25"]["indicative_tax"] == 0

@@ -1,5 +1,6 @@
 import asyncio
 import sys
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -36,8 +37,24 @@ def test_ask_starts_only_the_servers_the_question_needs(monkeypatch):
     answer = asyncio.run(agent.ask("What are my capital gains and tax?", model=object()))
     assert answer == "done"
     assert list(FakeAdapter.configs[-1]["mcpServers"]) == ["tax"]
-    assert agent.LAST["servers"] == ["tax"] and agent.LAST["tools"] == 2
-    assert agent.LAST["total"] >= agent.LAST["startup"] >= 0
+    stats = agent.latest.stats
+    assert stats["servers"] == ["tax"] and stats["tools"] == 2
+    assert stats["total"] >= stats["startup"] >= 0
+
+
+def test_each_thread_keeps_its_own_tool_results():
+    agent.latest.tool_results[:] = [("mine", {}, "1")]
+    seen = []
+
+    def other_visitor():
+        seen.append(list(agent.latest.tool_results))
+        agent.latest.tool_results.append(("theirs", {}, "2"))
+
+    thread = threading.Thread(target=other_visitor)
+    thread.start()
+    thread.join()
+    assert seen == [[]]
+    assert agent.latest.tool_results == [("mine", {}, "1")]
 
 
 def test_the_model_is_built_with_the_speed_settings():
@@ -49,3 +66,8 @@ def test_the_model_is_built_with_the_speed_settings():
 def test_every_server_name_has_a_route():
     from routing import ROUTES
     assert set(agent.SERVER_NAMES) == set(ROUTES)
+
+
+def test_every_server_file_exists():
+    for name, config in agent.SERVERS["mcpServers"].items():
+        assert Path(config["args"][0]).is_file(), f"{name}: {config['args'][0]} is missing"

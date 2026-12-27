@@ -18,6 +18,8 @@ ROUTES = {
     "tax": ["tax", "capital gain"],
     "forecast": ["forecast", "expected volatility"],
     "regime": ["regime", "calm", "turbulent"],
+    "reliability": ["data quality", "reliab", "trust the data", "stale"],
+    "investigation": ["investigat", "fact check", "claim", "revenue", "net profit", "net income"],
 }
 
 

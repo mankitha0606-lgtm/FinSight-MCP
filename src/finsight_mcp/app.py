@@ -20,6 +20,8 @@ EXAMPLES = {
     "Capital gains (indicative)": "What are my capital gains and indicative tax for the financial year 2025-26?",
     "Market regime": "Is the market calm or turbulent right now, and how has my portfolio behaved in each kind of market?",
     "Volatility outlook": "What is the expected volatility of my portfolio over the next 5 trading days?",
+    "Data reliability": "How reliable is the data for INFY.NS?",
+    "Investigate a revenue claim": "Investigate this claim about INFY.NS: revenue rose 8% in the latest quarter.",
 }
 
 st.set_page_config(page_title="FinSight", layout="wide")
@@ -40,9 +42,10 @@ if st.button("Ask", type="primary", disabled=not question.strip()):
     outputs = [text for _, _, text in results]
     checks = report.run_checks(answer, outputs)
 
-    if agent.LAST:
-        st.caption(f"Took {agent.LAST.get('total', '?')} s: tool start-up {agent.LAST.get('startup', '?')} s, "
-                   f"{agent.LAST.get('tools', '?')} tools from {', '.join(agent.LAST.get('servers', []))}.")
+    stats = agent.latest.stats
+    if stats:
+        st.caption(f"Took {stats.get('total', '?')} s: tool start-up {stats.get('startup', '?')} s, "
+                   f"{stats.get('tools', '?')} tools from {', '.join(stats.get('servers', []))}.")
     st.subheader("Answer")
     st.markdown(answer)
 

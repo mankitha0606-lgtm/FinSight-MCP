@@ -6,6 +6,7 @@ import streamlit as st
 import agent
 import report
 import ui
+import viz
 from safety import safe_markdown
 
 EXAMPLES = {
@@ -65,13 +66,16 @@ def show_turn(number: int, turn: dict):
         st.markdown(safe_markdown(question))
     with st.chat_message("assistant", avatar=":material/insights:"):
         st.markdown(safe_markdown(answer))  # no links or images: outside text can influence the model
+        viz.show_results(results, f"turn{number}")
         if not results:
             failed = any(" failed after " in line for line in turn["steps"])
             reason = "A tool call failed (see Steps)" if failed else "No tool was called"
             st.warning(f"{reason}, so this answer is not checked against any data.")
         if stats:
+            count_of_tools = stats.get('tools', '?')
             st.caption(f"Took {stats.get('total', '?')} s: tool start-up {stats.get('startup', '?')} s, "
-                       f"{stats.get('tools', '?')} tools from {', '.join(stats.get('servers', []))}.")
+                       f"{count_of_tools} tool{'' if count_of_tools == 1 else 's'} from "
+                       f"{', '.join(stats.get('servers', []))}.")
 
         checks = report.run_checks(answer, [text for _, _, text in results])
         problems = {
@@ -108,10 +112,7 @@ def show_turn(number: int, turn: dict):
             st.info("These checks do not catch wrong wording, reversed comparisons or missing context. "
                     "Read the answer against the evidence.")
         with evidence_tab:
-            for name, args, text in results:
-                st.markdown(f"**{safe_markdown(name)}**")
-                st.text(args)  # chosen by the model, so shown as plain text
-                st.code(text, language="json")
+            viz.evidence(results)
         with steps_tab:
             st.text("\n".join(turn["steps"]))
         with report_tab:

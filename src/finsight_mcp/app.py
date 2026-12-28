@@ -5,6 +5,7 @@ import streamlit as st
 
 import agent
 import report
+from safety import safe_markdown
 
 EXAMPLES = {
     "Portfolio risk": "How is my portfolio allocated, and how risky is it over 1 year?",
@@ -47,7 +48,7 @@ if st.button("Ask", type="primary", disabled=not question.strip()):
         st.caption(f"Took {stats.get('total', '?')} s: tool start-up {stats.get('startup', '?')} s, "
                    f"{stats.get('tools', '?')} tools from {', '.join(stats.get('servers', []))}.")
     st.subheader("Answer")
-    st.markdown(answer)
+    st.markdown(safe_markdown(answer))  # no links or images: outside text can influence the model
 
     st.subheader("Checks")
     matched = checks["figures_checked"] - len(checks["figures_unmatched"])
@@ -57,6 +58,7 @@ if st.button("Ask", type="primary", disabled=not question.strip()):
     cols[2].metric("Cited pages found", f"{checks['pages'] - len(checks['pages_unmatched'])} of {checks['pages']}")
     problems = {
         "Figures not in evidence": checks["figures_unmatched"],
+        "Amounts in your question that no tool received": report.missing_amounts(question.strip(), results),
         "Quotations not in evidence": checks["quotes_unmatched"],
         "Pages not in evidence": checks["pages_unmatched"],
         "Currency symbols not in evidence": checks["symbols_unmatched"],
@@ -66,7 +68,7 @@ if st.button("Ask", type="primary", disabled=not question.strip()):
     flagged = {label: items for label, items in problems.items() if items}
     if flagged:
         for label, items in flagged.items():
-            st.warning(f"{label}: {', '.join(str(i) for i in items)}")
+            st.warning(safe_markdown(f"{label}: {', '.join(str(i) for i in items)}"))
     else:
         st.success("No automatic flags.")
     st.info("These checks do not catch wrong wording, reversed comparisons or missing context. "
@@ -74,7 +76,8 @@ if st.button("Ask", type="primary", disabled=not question.strip()):
 
     with st.expander(f"Evidence: {len(results)} tool call(s)"):
         for name, args, text in results:
-            st.markdown(f"**{name}** `{args}`")
+            st.markdown(f"**{name}**")
+            st.text(args)  # chosen by the model, so shown as plain text
             st.code(text, language="json")
 
     st.download_button("Download report", report.build_report(question.strip(), answer, results),

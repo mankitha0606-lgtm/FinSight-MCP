@@ -41,12 +41,14 @@ CASES = [
 ]
 
 
-def score_case(expected_tool: str, answer: str, results: list) -> dict:
+def score_case(expected_tool: str, answer: str, results: list, question: str = "") -> dict:
     """Automatic scores for one answer."""
     checks = report.run_checks(answer, [text for _, _, text in results])
+    checks["amounts_not_sent"] = report.missing_amounts(question, results)
     flags = (len(checks["figures_unmatched"]) + len(checks["quotes_unmatched"])
              + len(checks["pages_unmatched"]) + len(checks["symbols_unmatched"])
-             + len(checks["cause_phrases"]) + len(checks["verdict_words"]))
+             + len(checks["cause_phrases"]) + len(checks["verdict_words"])
+             + len(checks["amounts_not_sent"]))
     return {
         "right_tool_called": any(name == expected_tool for name, _, _ in results),
         "tools_called": [name for name, _, _ in results],
@@ -64,7 +66,7 @@ async def evaluate(repeat: int, folder=None) -> list:
             started = time.time()
             try:
                 answer, results = await report.run_question(question)
-                row = score_case(expected, answer, results)
+                row = score_case(expected, answer, results, question)
                 row["error"] = None
                 if folder:  # one file per answer: the answer, the checks and the evidence
                     (folder / f"{name}_run{run + 1}.md").write_text(

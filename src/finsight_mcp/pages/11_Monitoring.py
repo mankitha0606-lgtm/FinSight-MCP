@@ -2,6 +2,7 @@
 import streamlit as st
 
 from mcp_client import call_tool
+from safety import safe_markdown
 
 st.set_page_config(page_title="FinSight - Monitoring", layout="wide")
 st.title("Monitoring")
@@ -24,7 +25,7 @@ except Exception as exc:
     st.error(str(exc))
     st.stop()
 st.caption(f"Last check: {data['last_run'] or 'never'} (UTC)")
-st.download_button("Download report", data["report"], file_name=f"finsight_{period}.md")
+st.download_button("Download report", safe_markdown(data["report"]), file_name=f"finsight_{period}.md")
 with st.container(border=True):
     st.text(data["report"])
 with st.expander("Earlier items"):

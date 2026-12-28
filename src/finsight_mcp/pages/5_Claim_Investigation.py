@@ -2,6 +2,7 @@
 import streamlit as st
 
 from mcp_client import call_tool
+from safety import safe_markdown, safe_url
 
 VERDICTS = {"matches_reported_figure": ("green", "Matches a reported figure"),
             "differs_from_reported_figures": ("orange", "Differs from reported figures"),
@@ -32,7 +33,7 @@ if found and found["ticker"] == ticker:
     for index, item in enumerate(found["claims"]):
         left, right = st.columns([5, 1], vertical_alignment="center")
         note = "can be checked" if item["checkable"] else "cannot be checked automatically"
-        left.markdown(f"{plain(item['title'])}  \n:gray[{item['source']}, {(item['published'] or '')[:10]}, {note}]")
+        left.markdown(f"{plain(item['title'])}  \n:gray[{safe_markdown(item['source'])}, {(item['published'] or '')[:10]}, {note}]")
         if right.button("Use", key=f"use_{index}"):
             st.session_state.claim_text = item["title"]
 
@@ -61,11 +62,11 @@ if report:
     st.markdown("**Related headlines, oldest first**")
     lines = []
     for headline in report["related_headlines"]:
-        link = headline["link"] or ""
+        link = safe_url(headline["link"])
         title = plain(headline["title"])
-        text = f"[{title}]({link})" if link.startswith("https://") else title
+        text = f"[{title}]({link})" if link else title
         flag = " :orange-badge[different number]" if headline["conflicts"] else ""
-        lines.append(f"- {text} - {headline['source']}, {(headline['published'] or '')[:10]}{flag}")
+        lines.append(f"- {text} - {safe_markdown(headline['source'])}, {(headline['published'] or '')[:10]}{flag}")
     st.markdown("\n".join(lines) or "None found.")
 
     st.markdown("**Filing excerpts (keyword matches, not a judgement)**")

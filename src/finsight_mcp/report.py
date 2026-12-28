@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 import agent
+from safety import safe_markdown
 
 QUESTION = "Summarise my spending for the latest month and list any unusual payments."
 REPORTS = Path(__file__).parent / "reports"
@@ -103,6 +104,14 @@ def check_symbols(answer: str, outputs: list) -> list:
     return [s for s in sorted(set(re.findall(r"[$€£]", answer))) if s not in evidence]
 
 
+def missing_amounts(question: str, results: list) -> list:
+    """Rupee amounts in the question that no tool call received. A model can drop a zero from a
+    target, and the answer then matches the evidence while answering a different question."""
+    sent = numbers_in([args for _, args, _ in results])
+    amounts = re.findall(r"(?:\bRs\.?|₹)\s?(\d[\d,]*)(?![\d,.]*\s*(?:lakh|crore|million))", question)
+    return [a.rstrip(",") for a in amounts if float(a.replace(",", "")) not in sent]
+
+
 def run_checks(answer: str, outputs: list) -> dict:
     """All automatic checks on an answer, as one dictionary."""
     checked, unmatched = check_grounding(answer, outputs)
@@ -124,7 +133,7 @@ def build_report(question: str, answer: str, results: list) -> str:
     rate = f"{(checked - len(unmatched)) / checked:.0%}" if checked else "no figures to check"
     evidence = "\n".join(f"### {name} {args}\n```\n{text}\n```" for name, args, text in results)
     return (f"# FinSight report\nCreated: {datetime.now():%Y-%m-%d %H:%M}\n\n"
-            f"**Question:** {question}\n\n## Answer\n{answer}\n\n"
+            f"**Question:** {question}\n\n## Answer\n{safe_markdown(answer)}\n\n"
             f"## Checks\n"
             f"- Figures found in evidence: {rate} ({checked} checked). "
             f"Not found: {', '.join(unmatched) or 'none'}\n"
@@ -135,6 +144,8 @@ def build_report(question: str, answer: str, results: list) -> str:
             f"- Currency symbols not found in evidence: {', '.join(c['symbols_unmatched']) or 'none'}\n"
             f"- Cause wording (each must be backed by evidence): {', '.join(c['cause_phrases']) or 'none'}\n"
             f"- Verdict words: {', '.join(c['verdict_words']) or 'none'}\n"
+            f"- Amounts in the question that no tool received: "
+            f"{', '.join(missing_amounts(question, results)) or 'none'}\n"
             "- These checks do not catch wrong wording, wrong table columns or missing context. "
             "Read the answer against the evidence.\n\n"
             f"## Evidence\n{evidence}\n\n"

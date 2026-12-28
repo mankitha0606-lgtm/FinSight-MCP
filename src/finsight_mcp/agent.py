@@ -85,7 +85,14 @@ async def ask(question, model=None, server=None):
         latest.stats.update(servers=list(server["mcpServers"]) if isinstance(server, dict) else ["custom"],
                     tools=len(tools), startup=round(time.time() - started, 1))
         agent = create_agent(model, tools, middleware=[log_tools], system_prompt=SYSTEM_PROMPT)
+        before = len(latest.tool_results)
         state = await agent.ainvoke({"messages": [{"role": "user", "content": question}]})
+        servers = latest.stats["servers"]
+        if len(servers) == 1 and servers != ["custom"]:
+            # With one server the adapter leaves its name off the tool names. Add it, so that
+            # evidence and scoring look the same however many servers were started.
+            latest.tool_results[before:] = [(f"{servers[0]}_{name}", args, text)
+                                            for name, args, text in latest.tool_results[before:]]
         stats = latest.stats
         stats["total"] = round(time.time() - started, 1)
         log.info("DONE %.1fs: %d tools from %s, start-up %.1fs", stats["total"], stats["tools"],

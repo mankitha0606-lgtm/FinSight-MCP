@@ -147,10 +147,24 @@ EVALUATION.md           what was tested, what failed, how each failure was handl
 | Currency symbols | $, euro or pound signs that the evidence does not contain |
 | Cause wording | Phrases such as "driven by" and "suggesting", to be reviewed |
 | Verdict words | Words such as "attractive" and "undervalued", to be reviewed |
+| Amounts in the question | A rupee amount you typed that no tool received (chat and saved reports) |
 
 The checks **do not** catch reversed comparisons, wrong table columns, or conclusions the
 data does not support. See `EVALUATION.md` for real examples. Always read the answer against
 the evidence.
+
+## Security
+
+FinSight is built for one person on their own computer. It has no login.
+
+- The web app accepts connections from this computer only (`.streamlit/config.toml`; start it from
+  the project folder).
+- Links and images are removed from model answers, because headlines and PDF text could try to
+  steer the model into sending data out.
+- The chat agent's tools do not change your records or place trades.
+- No API keys are needed. Do not commit real holdings in `portfolio.csv`.
+
+Putting it on a public server would first need logins and separate data for each user.
 
 ## Known limits
 

@@ -53,6 +53,9 @@ Each of these happened in a real run and was found by reading the answer against
 | 10 | A cause inferred from missing headlines, three times | Empty headline fields removed; cause-wording flag; code-written summary |
 | 11 | A 30-day price change compared with a week of headlines | Price measured over the same span as the headlines |
 | 12 | A $1.8bn payment by the company scored as positive news | Documented limit: headline sentiment is not company impact |
+| 13 | A target of Rs 5000000 reached the tool as 500000; the answer said 100% and passed every check | New check: rupee amounts in the question that no tool received are flagged |
+| 14 | The period '1 year' was passed where `1y` was needed, and the error blamed the ticker | Period text is normalised in code; other values get a clear error |
+| 15 | 10 of 13 cases marked wrong tool: with one server started, tool names lost their server prefix | The agent adds the server name, so scoring is consistent |
 
 ## 4. What the checks cannot do
 

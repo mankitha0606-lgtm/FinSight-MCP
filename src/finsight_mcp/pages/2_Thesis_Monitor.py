@@ -4,6 +4,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from mcp_client import call_tool
+from safety import safe_markdown, safe_url
 
 COLORS = {"strengthening": "green", "holding": "blue", "weakening": "orange",
           "invalidated": "red", "insufficient_data": "gray"}
@@ -125,10 +126,10 @@ else:
     if not latest["headlines_since_thesis"]:
         st.write("No headlines naming this company were found.")
     for headline in latest["headlines_since_thesis"]:
-        title = headline["title"].replace("[", "(").replace("]", ")")
-        link = headline["link"] or ""
-        text = f"[{title}]({link})" if link.startswith("https://") else title
-        st.markdown(f"- {text} - {headline['source']}, {(headline['published'] or '')[:10]}")
+        title = safe_markdown(headline["title"])
+        link = safe_url(headline["link"])
+        text = f"[{title}]({link})" if link else title
+        st.markdown(f"- {text} - {safe_markdown(headline['source'])}, {(headline['published'] or '')[:10]}")
 
 with st.expander("Delete this thesis"):
     if st.checkbox("I understand its history will be lost", key=f"confirm_{chosen['id']}"):

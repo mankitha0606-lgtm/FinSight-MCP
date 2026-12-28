@@ -1,5 +1,6 @@
 """MCP server: the tools."""
 from pathlib import Path
+import re
 import time
 
 import yfinance as yf
@@ -10,8 +11,20 @@ mcp = FastMCP("market-data")
 cache = Cache(str(Path(__file__).parent / "cache"))
 
 
+def clean_period(period: str) -> str:
+    """Models often write '1 year' where Yahoo needs '1y'."""
+    text = str(period).lower().replace(" ", "").replace("-", "")
+    for word, short in (("months", "mo"), ("month", "mo"), ("years", "y"), ("year", "y"),
+                        ("days", "d"), ("day", "d")):
+        text = text.replace(word, short)
+    if not re.fullmatch(r"\d+(d|wk|mo|y)|ytd|max", text):
+        raise ValueError(f"period must look like 5d, 1mo or 1y, not {period!r}")
+    return text
+
+
 @cache.memoize(expire=3600)  # caching: reuse the answer for 1 hour
 def fetch_prices(ticker: str, period: str) -> dict:
+    period = clean_period(period)
     for attempt in range(3):
         data = yf.Ticker(ticker).history(period=period)
         if not data.empty:

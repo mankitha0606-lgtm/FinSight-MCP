@@ -168,6 +168,8 @@ Putting it on a public server would first need logins and separate data for each
 
 ## Known limits
 
+- The chat remembers only the last three exchanges, shortened, and forgets them when the page is
+  refreshed. Figures for a follow-up are fetched again.
 - A 4B local model is cheap and private but makes mistakes a larger model might not.
 - Yahoo Finance is unofficial. Its news covers only about a week or two, and its ticker tags
   were empty in our tests, so headlines are kept only if they name the company.

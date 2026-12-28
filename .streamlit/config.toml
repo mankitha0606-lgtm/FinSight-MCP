@@ -5,3 +5,16 @@ maxUploadSize = 5       # MB; the only uploads are small CSV files
 
 [browser]
 gatherUsageStats = false
+
+[theme]
+base = "dark"
+primaryColor = "#7C5CFF"
+backgroundColor = "#0B0F1F"
+secondaryBackgroundColor = "#151B31"
+textColor = "#E6E9F5"
+linkColor = "#22D3EE"
+baseRadius = "0.9rem"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+
+[theme.sidebar]
+backgroundColor = "#0D1224"

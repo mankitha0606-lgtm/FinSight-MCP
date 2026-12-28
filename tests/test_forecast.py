@@ -63,3 +63,4 @@ def test_the_portfolio_option_uses_the_weights(monkeypatch):
     monkeypatch.setattr(f, "load_all", lambda period: ({"A": 0.6, "B": 0.4}, prices))
     result = f.forecast_volatility("portfolio", 5)
     assert result["ticker"] == "PORTFOLIO" and "the portfolio's" in result["summary_text"]
+    assert f.forecast_volatility("", 5) == result  # an empty ticker means the portfolio

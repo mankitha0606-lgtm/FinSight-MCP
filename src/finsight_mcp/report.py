@@ -152,10 +152,11 @@ def build_report(question: str, answer: str, results: list) -> str:
             "Educational only, not financial advice.\n")
 
 
-async def run_question(question: str):
-    """Ask the agent one question. Returns (answer, tool results of this question only)."""
+async def run_question(question: str, history=()):
+    """Ask the agent one question. history is the earlier (question, answer) pairs of this chat.
+    Returns (answer, tool results of this question only)."""
     agent.latest.tool_results.clear()  # results from an earlier question must not leak in
-    answer = await agent.ask(question)
+    answer = await agent.ask(question, history=history)
     return answer, list(agent.latest.tool_results)
 
 

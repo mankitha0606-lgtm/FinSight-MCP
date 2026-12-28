@@ -50,7 +50,7 @@ def forecast_volatility(ticker: str = "PORTFOLIO", horizon_days: int = 5) -> dic
     such as ^NSEI, or the user's portfolio (the default). It does not predict direction."""
     if not 1 <= horizon_days <= 22:
         raise ValueError("horizon_days must be between 1 and 22")
-    ticker = ticker.strip().upper()
+    ticker = ticker.strip().upper() or "PORTFOLIO"  # models sometimes send an empty string
     if ticker == "PORTFOLIO":
         weights, prices = load_all("3y")
         table = pd.DataFrame({t: daily_returns(p) for t, p in prices.items()}).dropna()

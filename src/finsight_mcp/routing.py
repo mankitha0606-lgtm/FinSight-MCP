@@ -23,10 +23,15 @@ ROUTES = {
 }
 
 
-def select_servers(question: str, available: dict) -> dict:
+def select_servers(question: str, available: dict, earlier=()) -> dict:
     """The subset of `available` (name -> config) whose keywords appear in the question.
-    If nothing matches, return everything: slower, but never leaves the model without tools."""
-    text = " " + question.lower()
-    chosen = {name: config for name, config in available.items()
-              if any(word in text for word in ROUTES.get(name, []))}
-    return chosen or dict(available)
+    A follow-up such as "and TCS?" has no keyword of its own, so then the newest earlier question
+    that has one decides. If nothing matches, return everything: slower, but never leaves the model
+    without tools."""
+    for asked in [question, *reversed(list(earlier))]:
+        text = " " + asked.lower()
+        chosen = {name: config for name, config in available.items()
+                  if any(word in text for word in ROUTES.get(name, []))}
+        if chosen:
+            return chosen
+    return dict(available)

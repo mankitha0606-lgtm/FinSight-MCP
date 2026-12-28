@@ -5,6 +5,7 @@ import streamlit as st
 
 import agent
 import report
+import ui
 from safety import safe_markdown
 
 EXAMPLES = {
@@ -25,60 +26,150 @@ EXAMPLES = {
     "Investigate a revenue claim": "Investigate this claim about INFY.NS: revenue rose 8% in the latest quarter.",
 }
 
-st.set_page_config(page_title="FinSight", layout="wide")
-st.title("FinSight")
-st.caption("Read-only and educational, not financial advice. Numbers come from tools, "
-           "and the checks below compare the answer with the tool results.")
+CARDS = [  # title, hint, icon, question
+    ("Portfolio risk", "Allocation and 1-year risk", ":material/pie_chart:", EXAMPLES["Portfolio risk"]),
+    ("Compare companies", "Valuation against peers", ":material/compare_arrows:", EXAMPLES["Peer comparison"]),
+    ("Price movements", "A day against market and peers", ":material/show_chart:", EXAMPLES["Why did it move?"]),
+    ("Financial news", "Sentiment over 30 days", ":material/newspaper:", EXAMPLES["News sentiment"]),
+    ("Annual report", "Currency risk, with pages", ":material/description:", EXAMPLES["Annual report"]),
+    ("Risk drivers", "What drives your risk", ":material/troubleshoot:",
+     "What is driving the risk in my portfolio?"),
+]
 
-choice = st.selectbox("Example questions", ["Write my own"] + list(EXAMPLES))
-question = st.text_area("Question", value=EXAMPLES.get(choice, ""), height=90, key=f"question_{choice}")
 
-if st.button("Ask", type="primary", disabled=not question.strip()):
-    with st.spinner("Working. A local model can take a minute or two..."):
+def ask_later(question: str):
+    st.session_state.pending = question
+
+
+def new_chat():
+    st.session_state.turns = []
+
+
+def show_welcome():
+    ui.hero()
+    with st.container(key="cards"):
+        columns = st.columns(3)
+        for number, (title, hint, icon, question) in enumerate(CARDS):
+            columns[number % 3].button(f"**{title}**  \n{hint}", icon=icon, width="stretch",
+                                       on_click=ask_later, args=(question,))
+    with st.expander("More examples"):
+        columns = st.columns(2)
+        for number, (name, question) in enumerate(EXAMPLES.items()):
+            columns[number % 2].button(name, key=f"example_{number}", help=question, width="stretch",
+                                       on_click=ask_later, args=(question,))
+
+
+def show_turn(number: int, turn: dict):
+    question, answer, results, stats = turn["question"], turn["answer"], turn["results"], turn["stats"]
+    with st.chat_message("user", avatar=":material/person:"):
+        st.markdown(safe_markdown(question))
+    with st.chat_message("assistant", avatar=":material/insights:"):
+        st.markdown(safe_markdown(answer))  # no links or images: outside text can influence the model
+        if not results:
+            failed = any(" failed after " in line for line in turn["steps"])
+            reason = "A tool call failed (see Steps)" if failed else "No tool was called"
+            st.warning(f"{reason}, so this answer is not checked against any data.")
+        if stats:
+            st.caption(f"Took {stats.get('total', '?')} s: tool start-up {stats.get('startup', '?')} s, "
+                       f"{stats.get('tools', '?')} tools from {', '.join(stats.get('servers', []))}.")
+
+        checks = report.run_checks(answer, [text for _, _, text in results])
+        problems = {
+            "Figures not in evidence": checks["figures_unmatched"],
+            "Amounts in your question that no tool received": report.missing_amounts(question, results),
+            "Quotations not in evidence": checks["quotes_unmatched"],
+            "Pages not in evidence": checks["pages_unmatched"],
+            "Currency symbols not in evidence": checks["symbols_unmatched"],
+            "Cause wording to review": checks["cause_phrases"],
+            "Verdict words to review": checks["verdict_words"],
+        }
+        flagged = {label: items for label, items in problems.items() if items}
+        count = sum(len(items) for items in flagged.values())
+
+        check_tab, evidence_tab, steps_tab, report_tab = st.tabs(
+            [f"Checks ({count} to review)" if count else "Checks",
+             f"Evidence ({len(results)})", "Steps", "Report"])
+        with check_tab:
+            columns = st.columns(3)
+            matched = checks["figures_checked"] - len(checks["figures_unmatched"])
+            columns[0].metric("Figures found", f"{matched} of {checks['figures_checked']}")
+            columns[1].metric("Quotations found",
+                              f"{checks['quotes'] - len(checks['quotes_unmatched'])} of {checks['quotes']}"
+                              if checks["quotes"] else "None")
+            columns[2].metric("Cited pages found",
+                              f"{checks['pages'] - len(checks['pages_unmatched'])} of {checks['pages']}"
+                              if checks["pages"] else "None")
+            for label, items in flagged.items():
+                st.warning(safe_markdown(f"{label}: {', '.join(str(i) for i in items)}"))
+            if not results:
+                st.info("Nothing to check against: no tool returned data.")
+            elif not flagged:
+                st.success("No automatic flags.")
+            st.info("These checks do not catch wrong wording, reversed comparisons or missing context. "
+                    "Read the answer against the evidence.")
+        with evidence_tab:
+            for name, args, text in results:
+                st.markdown(f"**{safe_markdown(name)}**")
+                st.text(args)  # chosen by the model, so shown as plain text
+                st.code(text, language="json")
+        with steps_tab:
+            st.text("\n".join(turn["steps"]))
+        with report_tab:
+            st.download_button("Download report", report.build_report(question, answer, results),
+                               file_name="finsight_report.md", mime="text/markdown",
+                               key=f"download_{number}", on_click="ignore")
+            st.caption("Copy the answer with the button on the box below.")
+            st.code(safe_markdown(answer), language=None, wrap_lines=True)
+
+
+def run(question: str, turns: list):
+    """Ask the question, showing each real step as it happens, then keep the result."""
+    with st.chat_message("user", avatar=":material/person:"):
+        st.markdown(safe_markdown(question))
+    with st.chat_message("assistant", avatar=":material/insights:"):
+        steps = []
+        status = st.status("Working. A local model can take a minute or two...", expanded=True)
+
+        def on_step(text):
+            steps.append(text)
+            status.text(text)
+
+        agent.latest.stats.clear()
+        agent.latest.on_step = on_step
         try:
-            answer, results = asyncio.run(report.run_question(question.strip()))
+            history = [(turn["question"], turn["answer"]) for turn in turns]
+            answer, results = asyncio.run(report.run_question(question, history))
         except Exception as exc:
-            st.error(f"Something went wrong: {exc}")
+            status.update(label="Something went wrong", state="error")
+            st.error(safe_markdown(f"Something went wrong: {exc}"))
             st.stop()
-    outputs = [text for _, _, text in results]
-    checks = report.run_checks(answer, outputs)
+        finally:
+            agent.latest.on_step = None
+    turns.append({"question": question, "answer": answer, "results": results,
+                  "stats": dict(agent.latest.stats), "steps": steps})
+    st.rerun()
 
-    stats = agent.latest.stats
-    if stats:
-        st.caption(f"Took {stats.get('total', '?')} s: tool start-up {stats.get('startup', '?')} s, "
-                   f"{stats.get('tools', '?')} tools from {', '.join(stats.get('servers', []))}.")
-    st.subheader("Answer")
-    st.markdown(safe_markdown(answer))  # no links or images: outside text can influence the model
 
-    st.subheader("Checks")
-    matched = checks["figures_checked"] - len(checks["figures_unmatched"])
-    cols = st.columns(3)
-    cols[0].metric("Figures found in evidence", f"{matched} of {checks['figures_checked']}")
-    cols[1].metric("Quotations found", f"{checks['quotes'] - len(checks['quotes_unmatched'])} of {checks['quotes']}")
-    cols[2].metric("Cited pages found", f"{checks['pages'] - len(checks['pages_unmatched'])} of {checks['pages']}")
-    problems = {
-        "Figures not in evidence": checks["figures_unmatched"],
-        "Amounts in your question that no tool received": report.missing_amounts(question.strip(), results),
-        "Quotations not in evidence": checks["quotes_unmatched"],
-        "Pages not in evidence": checks["pages_unmatched"],
-        "Currency symbols not in evidence": checks["symbols_unmatched"],
-        "Cause wording to review": checks["cause_phrases"],
-        "Verdict words to review": checks["verdict_words"],
-    }
-    flagged = {label: items for label, items in problems.items() if items}
-    if flagged:
-        for label, items in flagged.items():
-            st.warning(safe_markdown(f"{label}: {', '.join(str(i) for i in items)}"))
-    else:
-        st.success("No automatic flags.")
-    st.info("These checks do not catch wrong wording, reversed comparisons or missing context. "
-            "Read the answer against the evidence.")
+st.set_page_config(page_title="FinSight", page_icon=":material/insights:", layout="centered")
+ui.style()
+turns = st.session_state.setdefault("turns", [])
 
-    with st.expander(f"Evidence: {len(results)} tool call(s)"):
-        for name, args, text in results:
-            st.markdown(f"**{name}**")
-            st.text(args)  # chosen by the model, so shown as plain text
-            st.code(text, language="json")
+with st.sidebar:
+    st.markdown("### FinSight")
+    st.button("New chat", icon=":material/add:", width="stretch", on_click=new_chat)
+    if turns:
+        st.caption("In this chat")
+        for turn in reversed(turns[-8:]):
+            asked = turn["question"]
+            st.caption(safe_markdown(asked if len(asked) <= 38 else asked[:37].rstrip() + "…"))
+    st.caption("Read-only and educational, not financial advice.")
 
-    st.download_button("Download report", report.build_report(question.strip(), answer, results),
-                       file_name="finsight_report.md", mime="text/markdown")
+prompt = st.chat_input("Ask about your finances")
+prompt = st.session_state.pop("pending", None) or prompt
+
+if not turns and not prompt:
+    show_welcome()
+for number, turn in enumerate(turns):
+    show_turn(number, turn)
+if prompt and prompt.strip():
+    run(prompt.strip(), turns)

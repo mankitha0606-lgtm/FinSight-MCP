@@ -1,0 +1,17 @@
+# Direct dependencies, at the versions in uv.lock. Python 3.12.
+# The exact set of every package is in uv.lock ("uv sync" installs that).
+arch==9.0.0
+diskcache==5.6.4
+fastmcp==4.2.10
+langchain[mcp]==1.7.0
+langchain-anthropic==1.9.1
+langchain-ollama==1.2.0
+numpy==2.5.5
+pandas==3.1.2
+plotly==7.3.0
+pypdf==7.4.1
+rank-bm25==0.2.2
+streamlit==1.68.0
+torch==2.16.0
+transformers==5.27.1
+yfinance==1.8.0

@@ -12,10 +12,12 @@ checked against the tool results it was built from.
 
 - The model never does the maths: Python calculates, and the model picks tools and explains.
 - Every chat answer is checked against the tool results (figures, quotations, page numbers, wording).
-- 24 MCP tool servers, a chat interface and 12 dashboard pages, mainly for Indian stocks.
+- 24 MCP tool servers and a dark web interface with a chat assistant, cards, charts and 15 dashboard
+  pages, mainly for Indian stocks.
+- Follow-up questions work, and each real tool call is shown as it happens.
 - Runs on a laptop with a local 4B model. Failures found in testing are recorded in [EVALUATION.md](EVALUATION.md).
 
-To use it with your own data, follow [SETUP.md](SETUP.md).
+To install it and use your own data, follow [SETUP.md](SETUP.md).
 
 ## The idea
 
@@ -64,11 +66,19 @@ Question --> LangChain agent (Qwen3.5 4B via Ollama, temperature 0)
 
 A portfolio digest can also be written without the model: `uv run python src/finsight_mcp/digest.py`.
 
+### The web interface
+
+- The **Assistant** opens on a welcome panel with example questions. It remembers the last three
+  exchanges, shows tool calls live, and puts cards and charts under answers where the tool results
+  allow. Each answer has Checks, Evidence, Steps and Report tabs.
+- **Overview** shows your allocation and risk, recent questions and recent tool calls.
+- **Trust Center** shows check results, and **MCP activity** shows the calls recorded in the logs.
+
 ### Dashboard pages
 
-The sidebar also has Overview, MCP activity (from the project's logs) and Trust Center (check results).
-
-These are in the web interface's sidebar. Data Reliability and Claim Investigation can also be asked about in the chat (`reliability` and `investigation` servers); the other servers are not connected to the chat agent.
+These are grouped in the sidebar. In the chat you can also ask about data reliability and revenue or
+profit claims (`reliability` and `investigation` servers); the other page servers are not connected to
+the chat agent.
 
 | Page | What it does |
 |---|---|
@@ -95,9 +105,8 @@ losses, and its results should be checked with a Chartered Accountant.
 
 ## Setup
 
-Full steps, including how to add your own data, are in [SETUP.md](SETUP.md). In short, with
-[uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com) installed (Node.js only if you
-want the MCP Inspector):
+Full steps, including how to add your own data and companies, are in [SETUP.md](SETUP.md). In short,
+with [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com) installed:
 
 ```powershell
 uv sync
@@ -105,7 +114,9 @@ ollama pull qwen3.5:4b                # the language model
 uv run python download_models.py      # FinBERT, about 440 MB, one time
 ```
 
-Set `FINSIGHT_MODEL` to use a different Ollama model.
+Without uv, use Python 3.12 and `pip install -r requirements.txt` (add `requirements-dev.txt` to run
+the tests). Set `FINSIGHT_MODEL` to use a different Ollama model. Node.js is needed only for the MCP
+Inspector.
 
 ## Run
 
@@ -131,8 +142,12 @@ src/finsight_mcp/
   *_server.py           the MCP servers listed above
   report.py             answer checks and report writing
   evaluate.py           fixed question set, scores each answer
-  app.py                Streamlit interface
-  pages/                the dashboard pages
+  app.py                Streamlit interface: chat page and sidebar
+  ui.py, viz.py         theme, cards, charts and the evidence panel
+  routing.py            picks which servers a question needs
+  safety.py             removes links and images from outside text
+  activity.py           reads the tool-call logs
+  pages/                the other pages
   debate.py             the five-analyst debate and its checks
   monitor.py            daily and weekly change monitoring
 tests/                  unit tests for the servers and the checks, run on every push

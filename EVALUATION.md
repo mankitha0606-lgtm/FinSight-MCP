@@ -18,22 +18,26 @@ BM25 search, peer medians, sentiment aggregation), the safety rules (only files 
 - with `--repeat 2`, whether repeated runs gave the identical answer
 - run time
 
-Latest recorded run of each case, from 19 December 2026 (before the later changes to the chat agent).
-Manual review has not been recorded yet.
+Latest run: 28 December 2026. Manual review is recorded only for `goal` so far.
 
 | Case | Right tool | Figures matched | Flags | Seconds | Manual review: correct? |
 |---|---|---|---|---|---|
-| portfolio | yes | 6/6 | 0 | 157 | not yet |
-| stress | yes | 12/12 | 1 | 154 | not yet |
-| peers | yes | 12/12 | 4 | 146 | not yet |
-| news | yes | 3/3 | 2 | 1060 | not yet |
-| filings | yes | 2/2 | 0 | 157 | not yet |
-| claim | yes | 5/5 | 1 | 113 | not yet |
-| move | yes | 9/9 | 2 | 157 | not yet |
-| signals | yes | 4/4 | 3 | 179 | not yet |
+| portfolio | yes | 6/6 | 0 | 73 | not yet |
+| stress | yes | 9/9 | 0 | 72 | not yet |
+| peers | yes | 29/29 | 0 | 105 | not yet |
+| news | yes | 3/3 | 0 | 116 | not yet |
+| filings | yes | 5/5 | 1 | 90 | not yet |
+| claim | yes | 4/4 | 0 | 60 | not yet |
+| move | yes | 9/9 | 0 | 74 | not yet |
+| signals | yes | 3/3 | 0 | 146 | not yet |
+| spending | yes | 17/17 | 0 | 96 | not yet |
+| goal | yes | 3/3 | 1 | 68 | **no**: target sent as 500000, not 5000000 (flagged) |
+| tax | yes | 3/3 | 0 | 67 | not yet |
+| data_quality | yes | 4/4 | 1 | 87 | not yet |
+| investigate | yes | 2/2 | 2 | 75 | not yet |
 
-The expected tool was called in 8 of 8 cases. No results are recorded for spending, goal, tax,
-data_quality or investigate. A flag marks something to review; it does not prove an error.
+The expected tool was called in 13 of 13 cases. That does not mean 13 correct answers: `goal` used
+the right tool with the wrong input. A flag marks something to review; it does not prove an error.
 
 ## 3. Failures found during development, and how each was handled
 
@@ -56,6 +60,7 @@ Each of these happened in a real run and was found by reading the answer against
 | 13 | A target of Rs 5000000 reached the tool as 500000; the answer said 100% and passed every check | New check: rupee amounts in the question that no tool received are flagged |
 | 14 | The period '1 year' was passed where `1y` was needed, and the error blamed the ticker | Period text is normalised in code; other values get a clear error |
 | 15 | 10 of 13 cases marked wrong tool: with one server started, tool names lost their server prefix | The agent adds the server name, so scoring is consistent |
+| 16 | An empty ticker was sent to the volatility forecast five times, then the user was asked for one | An empty ticker means the portfolio |
 
 ## 4. What the checks cannot do
 

@@ -66,6 +66,8 @@ A portfolio digest can also be written without the model: `uv run python src/fin
 
 ### Dashboard pages
 
+The sidebar also has Overview, MCP activity (from the project's logs) and Trust Center (check results).
+
 These are in the web interface's sidebar. Data Reliability and Claim Investigation can also be asked about in the chat (`reliability` and `investigation` servers); the other servers are not connected to the chat agent.
 
 | Page | What it does |

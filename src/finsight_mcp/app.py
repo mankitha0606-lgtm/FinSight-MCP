@@ -1,5 +1,6 @@
 """FinSight web interface.   uv run streamlit run src/finsight_mcp/app.py"""
 import asyncio
+from pathlib import Path
 
 import streamlit as st
 
@@ -25,16 +26,15 @@ EXAMPLES = {
     "Volatility outlook": "What is the expected volatility of my portfolio over the next 5 trading days?",
     "Data reliability": "How reliable is the data for INFY.NS?",
     "Investigate a revenue claim": "Investigate this claim about INFY.NS: revenue rose 8% in the latest quarter.",
+    "Risk drivers": "What is driving the risk in my portfolio?",
 }
 
-CARDS = [  # title, hint, icon, question
-    ("Portfolio risk", "Allocation and 1-year risk", ":material/pie_chart:", EXAMPLES["Portfolio risk"]),
-    ("Compare companies", "Valuation against peers", ":material/compare_arrows:", EXAMPLES["Peer comparison"]),
-    ("Price movements", "A day against market and peers", ":material/show_chart:", EXAMPLES["Why did it move?"]),
-    ("Financial news", "Sentiment over 30 days", ":material/newspaper:", EXAMPLES["News sentiment"]),
-    ("Annual report", "Currency risk, with pages", ":material/description:", EXAMPLES["Annual report"]),
-    ("Risk drivers", "What drives your risk", ":material/troubleshoot:",
-     "What is driving the risk in my portfolio?"),
+CARDS = [  # title, short quote, icon, question
+    ("Portfolio risk", "How risky is my portfolio?", ":material/pie_chart:", EXAMPLES["Portfolio risk"]),
+    ("Compare companies", "How does INFY compare with its peers?", ":material/compare_arrows:",
+     EXAMPLES["Peer comparison"]),
+    ("Annual report", "What does it say about currency risk?", ":material/description:",
+     EXAMPLES["Annual report"]),
 ]
 
 
@@ -47,12 +47,12 @@ def new_chat():
 
 
 def show_welcome():
-    ui.hero()
+    ui.hero(agent.MODEL)
     with st.container(key="cards"):
-        columns = st.columns(3)
-        for number, (title, hint, icon, question) in enumerate(CARDS):
-            columns[number % 3].button(f"**{title}**  \n{hint}", icon=icon, width="stretch",
-                                       on_click=ask_later, args=(question,))
+        columns = st.columns(len(CARDS))
+        for column, (title, quote, icon, question) in zip(columns, CARDS):
+            column.button(f"{icon} **{title}**  \n“{quote}”", width="stretch",
+                          on_click=ask_later, args=(question,))
     with st.expander("More examples"):
         columns = st.columns(2)
         for number, (name, question) in enumerate(EXAMPLES.items()):
@@ -151,26 +151,81 @@ def run(question: str, turns: list):
     st.rerun()
 
 
+def ask_from_landing():
+    ask_later(st.session_state.landing_input)
+
+
+def assistant():
+    """The chat page. An empty chat shows the landing panel with its own input box."""
+    turns = st.session_state.setdefault("turns", [])
+    pending = st.session_state.pop("pending", None)
+
+    if not turns and not pending:
+        with st.container(key="landing"):
+            show_welcome()
+            st.chat_input("Ask about your finances...", key="landing_input", on_submit=ask_from_landing)
+        return
+
+    prompt = st.chat_input("Ask about your finances") or pending
+    for number, turn in enumerate(turns):
+        show_turn(number, turn)
+    if prompt and prompt.strip():
+        run(prompt.strip(), turns)
+
+
+def page(file: str, title: str, icon: str):
+    return st.Page(f"pages/{file}.py", title=title, icon=f":material/{icon}:")
+
+
+PAGES = {  # sidebar heading: its pages
+    "": [page("0_Overview", "Overview", "dashboard"),
+         st.Page(assistant, title="Assistant", icon=":material/chat:", default=True)],
+    "Portfolio": [page("3_Hidden_Exposure", "Hidden exposure", "hub"),
+                  page("7_Liquidity_Risk", "Liquidity risk", "water_drop"),
+                  page("4_Event_Simulator", "Event simulator", "science"),
+                  page("9_Contagion", "Contagion", "share")],
+    "Research": [page("5_Claim_Investigation", "Claim investigation", "search"),
+                 page("6_Earnings_Surprise", "Earnings surprise", "trending_up"),
+                 page("10_Analyst_Debate", "Analyst debate", "forum"),
+                 page("12_India_Market", "India market", "public")],
+    "Monitoring": [page("2_Thesis_Monitor", "Thesis monitor", "fact_check"),
+                   page("11_Monitoring", "Change monitor", "notifications"),
+                   page("8_Decision_Journal", "Decision journal", "book")],
+    "Trust": [page("14_Trust_Center", "Trust Center", "verified_user"),
+              page("13_MCP_Activity", "MCP activity", "timeline"),
+              page("1_Data_Reliability", "Data reliability", "verified")],
+}
+
 st.set_page_config(page_title="FinSight", page_icon=":material/insights:", layout="centered")
-ui.style()
-turns = st.session_state.setdefault("turns", [])
+ui.style()  # applies to every page
+st.logo(str(Path(__file__).parent / "logo.svg"), size="large")
+navigation = st.navigation(PAGES, position="hidden")  # the sidebar is drawn below instead
+chat_page = PAGES[""][1]
 
 with st.sidebar:
-    st.markdown("### FinSight")
-    st.button("New chat", icon=":material/add:", width="stretch", on_click=new_chat)
-    if turns:
-        st.caption("In this chat")
-        for turn in reversed(turns[-8:]):
+    with st.container(key="newchat"):
+        if st.button("New chat", icon=":material/add_comment:", width="stretch"):
+            new_chat()
+            st.switch_page(chat_page)
+
+    st.markdown(":material/history: **Recent**")
+    with st.container(key="recent"):
+        recent = st.session_state.get("turns", [])[-5:]
+        if not recent:
+            st.caption("No questions yet")
+        for turn in reversed(recent):
             asked = turn["question"]
-            st.caption(safe_markdown(asked if len(asked) <= 38 else asked[:37].rstrip() + "…"))
+            st.caption(safe_markdown(asked if len(asked) <= 34 else asked[:33].rstrip() + "…"))
+
+    for heading, pages in PAGES.items():
+        if heading:
+            is_open = navigation.title in [item.title for item in pages]
+            with st.expander(heading, expanded=is_open):
+                for item in pages:
+                    st.page_link(item)
+        else:
+            for item in pages:
+                st.page_link(item)
     st.caption("Read-only and educational, not financial advice.")
 
-prompt = st.chat_input("Ask about your finances")
-prompt = st.session_state.pop("pending", None) or prompt
-
-if not turns and not prompt:
-    show_welcome()
-for number, turn in enumerate(turns):
-    show_turn(number, turn)
-if prompt and prompt.strip():
-    run(prompt.strip(), turns)
+navigation.run()
